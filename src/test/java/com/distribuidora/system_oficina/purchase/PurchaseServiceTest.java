@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.distribuidora.system_oficina.employee.entity.Employee;
@@ -27,16 +29,18 @@ import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseItemDTO;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionAction;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseRequestDTO;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseResponseDTO;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
 import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
-import com.distribuidora.system_oficina.purchase.entity.Status;
+import com.distribuidora.system_oficina.purchase.enums.PurchaseDeletionAction;
+import com.distribuidora.system_oficina.purchase.enums.Status;
+import com.distribuidora.system_oficina.purchase.mapper.PurchaseMapper;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseItemRepository;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseRepository;
 import com.distribuidora.system_oficina.purchase.service.PurchaseService;
+import com.distribuidora.system_oficina.purchase.validator.PurchaseValidator;
 import com.distribuidora.system_oficina.stock.service.StockService;
 import com.distribuidora.system_oficina.stock.repository.StockMovementRepository;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
@@ -66,8 +70,22 @@ class PurchaseServiceTest {
     @Mock
     private StockMovementRepository stockMovementRepository;
 
+    @Spy
+    private PurchaseMapper purchaseMapper;
+
+    @Spy
+    private PurchaseValidator purchaseValidator;
+
     @InjectMocks
     private PurchaseService purchaseService;
+
+    private Purchase newPurchase() {
+        return new Purchase(null, null, null, null, null, true, null, null, null, new ArrayList<>());
+    }
+
+    private PurchaseItem newPurchaseItem() {
+        return new PurchaseItem(null, null, null, null, null, null);
+    }
 
     @Test
     @DisplayName("createPurchase com dados válidos deve criar a compra com status PENDENTE")
@@ -97,13 +115,13 @@ class PurchaseServiceTest {
                 .build();
 
         // Act
-        PurchaseResponseDTO result = purchaseService.createPurchase(request);
+        PurchaseResponseDTO result = purchaseService.create(request);
 
         // Assert
         assertThat(result).isNotNull();
-        assertThat(result.getStatus()).isEqualTo(Status.PENDENTE);
-        assertThat(result.getTotal()).isEqualByComparingTo("20.00");
-        assertThat(result.getNotes()).isEqualTo("Compra teste");
+        assertThat(result.status()).isEqualTo(Status.PENDENTE);
+        assertThat(result.total()).isEqualByComparingTo("20.00");
+        assertThat(result.notes()).isEqualTo("Compra teste");
     }
 
     @Test
@@ -133,27 +151,27 @@ class PurchaseServiceTest {
                 .build();
 
         // Act
-        PurchaseResponseDTO result = purchaseService.createPurchase(request);
+        PurchaseResponseDTO result = purchaseService.create(request);
 
         // Assert
-        assertThat(result.getTotal()).isEqualByComparingTo("13.50");
+        assertThat(result.total()).isEqualByComparingTo("13.50");
     }
 
     @Test
     @DisplayName("confirmPurchase deve chamar registerMovement para cada item da compra")
     void confirmPurchase_deveCharmarRegisterMovementEntradaParaCadaItem() {
         // Arrange
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setId(1);
         purchase.setStatus(Status.PENDENTE);
         Employee employee = new Employee();
         employee.setId(2);
         purchase.setEmployee(employee);
 
-        PurchaseItem item1 = new PurchaseItem();
+        PurchaseItem item1 = newPurchaseItem();
         item1.setProduct(new Product());
         item1.setQuantity(2);
-        PurchaseItem item2 = new PurchaseItem();
+        PurchaseItem item2 = newPurchaseItem();
         item2.setProduct(new Product());
         item2.setQuantity(1);
         purchase.setItems(List.of(item1, item2));
@@ -162,7 +180,7 @@ class PurchaseServiceTest {
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        purchaseService.confirmPurchase(1);
+        purchaseService.confirm(1);
 
         // Assert
         verify(stockService, org.mockito.Mockito.times(2)).registerMovement(any(Product.class), any(Employee.class), any(), any(Integer.class), any(String.class));
@@ -172,7 +190,7 @@ class PurchaseServiceTest {
     @DisplayName("confirmPurchase deve alterar o status para RECEBIDA")
     void confirmPurchase_deveAlterarStatusParaRecebida() {
         // Arrange
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setId(1);
         purchase.setStatus(Status.PENDENTE);
         purchase.setItems(List.of());
@@ -180,22 +198,22 @@ class PurchaseServiceTest {
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        PurchaseResponseDTO result = purchaseService.confirmPurchase(1);
+        PurchaseResponseDTO result = purchaseService.confirm(1);
 
         // Assert
-        assertThat(result.getStatus()).isEqualTo(Status.RECEBIDA);
+        assertThat(result.status()).isEqualTo(Status.RECEBIDA);
     }
 
     @Test
     @DisplayName("confirmPurchase com status diferente de PENDENTE deve lançar exceção")
     void confirmPurchase_statusNaoPendente_deveLancarExcecao() {
         // Arrange
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setStatus(Status.RECEBIDA);
         when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> purchaseService.confirmPurchase(1));
+        assertThrows(RuntimeException.class, () -> purchaseService.confirm(1));
         verify(stockService, never()).registerMovement(any(), any(), any(), any(), any());
     }
 
@@ -203,12 +221,12 @@ class PurchaseServiceTest {
     @DisplayName("cancelPurchase com status RECEBIDA deve lançar exceção")
     void cancelPurchase_statusRecebida_deveLancarExcecao() {
         // Arrange
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setStatus(Status.RECEBIDA);
         when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> purchaseService.cancelPurchase(1));
+        assertThrows(RuntimeException.class, () -> purchaseService.cancel(1));
         verify(purchaseRepository, never()).save(any());
     }
 
@@ -216,16 +234,16 @@ class PurchaseServiceTest {
     @DisplayName("cancelPurchase deve alterar o status para CANCELADA")
     void cancelPurchase_deveAlterarStatusParaCancelada() {
         // Arrange
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setStatus(Status.PENDENTE);
         when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        PurchaseResponseDTO result = purchaseService.cancelPurchase(1);
+        PurchaseResponseDTO result = purchaseService.cancel(1);
 
         // Assert
-        assertThat(result.getStatus()).isEqualTo(Status.CANCELADA);
+        assertThat(result.status()).isEqualTo(Status.CANCELADA);
     }
 
     @Test
@@ -236,12 +254,12 @@ class PurchaseServiceTest {
         Product product = new Product();
         product.setId(10);
 
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setId(1);
         purchase.setSupplier(supplier);
         purchase.setStatus(Status.PENDENTE);
 
-        PurchaseItem item = new PurchaseItem();
+        PurchaseItem item = newPurchaseItem();
         item.setProduct(product);
         item.setPurchase(purchase);
         purchase.setItems(List.of(item));
@@ -249,7 +267,7 @@ class PurchaseServiceTest {
         when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
         when(stockMovementRepository.countByReasonContaining("Compra #1 recebida")).thenReturn(0L);
 
-        PurchaseDeletionResponse result = purchaseService.deletePurchase(1);
+        PurchaseDeletionResponse result = purchaseService.delete(1);
 
         assertThat(result.action()).isEqualTo(PurchaseDeletionAction.DELETED);
         verify(purchaseItemRepository).deleteAllByPurchaseIdIn(List.of(1));
@@ -261,17 +279,17 @@ class PurchaseServiceTest {
     @Test
     @DisplayName("deletePurchase recebida deve desativar e preservar historico")
     void deletePurchase_recebida_deveDesativar() {
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setId(2);
         purchase.setStatus(Status.RECEBIDA);
         purchase.setActive(true);
-        purchase.setItems(List.of(new PurchaseItem(), new PurchaseItem()));
+        purchase.setItems(List.of(newPurchaseItem(), newPurchaseItem()));
 
         when(purchaseRepository.findById(2)).thenReturn(Optional.of(purchase));
         when(stockMovementRepository.countByReasonContaining("Compra #2 recebida")).thenReturn(2L);
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        PurchaseDeletionResponse result = purchaseService.deletePurchase(2);
+        PurchaseDeletionResponse result = purchaseService.delete(2);
 
         assertThat(result.action()).isEqualTo(PurchaseDeletionAction.DEACTIVATED);
         assertThat(purchase.getActive()).isFalse();
@@ -283,7 +301,7 @@ class PurchaseServiceTest {
     @Test
     @DisplayName("deletePurchase cancelada com historico deve desativar")
     void deletePurchase_canceladaComHistorico_deveDesativar() {
-        Purchase purchase = new Purchase();
+        Purchase purchase = newPurchase();
         purchase.setId(3);
         purchase.setStatus(Status.CANCELADA);
         purchase.setActive(true);
@@ -293,7 +311,7 @@ class PurchaseServiceTest {
         when(stockMovementRepository.countByReasonContaining("Compra #3 recebida")).thenReturn(1L);
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        PurchaseDeletionResponse result = purchaseService.deletePurchase(3);
+        PurchaseDeletionResponse result = purchaseService.delete(3);
 
         assertThat(result.action()).isEqualTo(PurchaseDeletionAction.DEACTIVATED);
         assertThat(purchase.getActive()).isFalse();

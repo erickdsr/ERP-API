@@ -1,29 +1,29 @@
 package com.distribuidora.system_oficina.purchase.service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseItemDTO;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionAction;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseRequestDTO;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseResponseDTO;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
 import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
-import com.distribuidora.system_oficina.purchase.entity.Status;
+import com.distribuidora.system_oficina.purchase.enums.PurchaseDeletionAction;
+import com.distribuidora.system_oficina.purchase.enums.Status;
+import com.distribuidora.system_oficina.purchase.exception.PurchaseNotFoundException;
+import com.distribuidora.system_oficina.purchase.exception.PurchaseRelatedEntityNotFoundException;
+import com.distribuidora.system_oficina.purchase.mapper.PurchaseMapper;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseItemRepository;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseRepository;
+import com.distribuidora.system_oficina.purchase.validator.PurchaseValidator;
 import com.distribuidora.system_oficina.stock.entity.StockMovementType;
 import com.distribuidora.system_oficina.stock.repository.StockMovementRepository;
 import com.distribuidora.system_oficina.stock.service.StockService;
@@ -43,84 +43,43 @@ public class PurchaseService {
     private final PurchaseItemRepository purchaseItemRepository;
     private final StockMovementRepository stockMovementRepository;
     private final StockService stockService;
-
-    private Purchase toEntity(Integer supplierId, Integer employeeId, PurchaseRequestDTO dto) {
-        Purchase entity = new Purchase();
-        Supplier supplier = supplierRepository.findById(supplierId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Supplier not found with id: " + supplierId));
-        Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Employee not found with id: " + employeeId));
-
-        entity.setSupplier(supplier);
-        entity.setEmployee(employee);
-        entity.setNotes(normalizeNotes(dto.getNotes()));
-        entity.setStatus(Status.PENDENTE);
-        entity.setTotal(BigDecimal.ZERO);
-        return entity;
-    }
-
-    private PurchaseResponseDTO toResponseDTO(Purchase entity) {
-        return PurchaseResponseDTO.fromEntity(entity);
-    }
+    private final PurchaseMapper purchaseMapper;
+    private final PurchaseValidator purchaseValidator;
 
     @Transactional
-    public PurchaseResponseDTO createPurchase(PurchaseRequestDTO dto) {
-        Purchase purchase = toEntity(dto.getSupplierId(), dto.getEmployeeId(), dto);
+    public PurchaseResponseDTO create(PurchaseRequestDTO dto) {
+        Supplier supplier = findSupplier(dto.supplierId());
+        Employee employee = findEmployee(dto.employeeId());
+        Purchase purchase = purchaseMapper.toEntity(dto, supplier, employee);
         BigDecimal totalGeral = BigDecimal.ZERO;
 
-        if (purchase.getItems() == null) {
-            purchase.setItems(new ArrayList<>());
-        }
-
-        for (PurchaseItemDTO itemDto : dto.getItems()) {
-            Product product = productRepository.findById(itemDto.getProductId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Product not found with id: " + itemDto.getProductId()));
-
-            BigDecimal subtotal = BigDecimal.valueOf(itemDto.getQuantity()).multiply(itemDto.getUnitCost());
-            totalGeral = totalGeral.add(subtotal);
-
-            PurchaseItem purchaseItem = new PurchaseItem();
-            purchaseItem.setProduct(product);
-            purchaseItem.setQuantity(itemDto.getQuantity());
-            purchaseItem.setUnitCost(itemDto.getUnitCost());
-            purchaseItem.setSubtotal(subtotal);
-            purchaseItem.setPurchase(purchase);
+        for (PurchaseItemDTO itemDto : dto.items()) {
+            Product product = findProduct(itemDto.productId());
+            PurchaseItem purchaseItem = purchaseMapper.toItemEntity(itemDto, product, purchase);
             purchase.getItems().add(purchaseItem);
+            totalGeral = totalGeral.add(purchaseItem.getSubtotal());
         }
 
         purchase.setTotal(totalGeral);
-        return toResponseDTO(purchaseRepository.save(purchase));
+        return purchaseMapper.toResponse(purchaseRepository.save(purchase));
     }
 
     @Transactional(readOnly = true)
-    public List<PurchaseResponseDTO> listPurchases(boolean includeInactive) {
+    public List<PurchaseResponseDTO> list(boolean includeInactive) {
         return (includeInactive ? purchaseRepository.findAll() : purchaseRepository.findActivePurchases()).stream()
-                .map(this::toResponseDTO)
-                .collect(Collectors.toList());
+                .map(purchaseMapper::toResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<PurchaseResponseDTO> listPurchases() {
-        return listPurchases(false);
-    }
-
-    @Transactional(readOnly = true)
-    public PurchaseResponseDTO getPurchaseById(Integer id) {
-        return toResponseDTO(purchaseRepository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Purchase not found with id: " + id)));
+    public PurchaseResponseDTO findById(Integer id) {
+        return purchaseMapper.toResponse(findPurchase(id));
     }
 
     @Transactional
-    public PurchaseResponseDTO confirmPurchase(Integer id) {
-        Purchase purchase = purchaseRepository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Purchase not found with id: " + id));
-
-        if (purchase.getStatus() != Status.PENDENTE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Purchase is not pending with id: " + id);
-        }
+    public PurchaseResponseDTO confirm(Integer id) {
+        Purchase purchase = findPurchase(id);
+        purchaseValidator.validateCanConfirm(purchase);
 
         purchase.setStatus(Status.RECEBIDA);
         for (PurchaseItem item : purchase.getItems()) {
@@ -131,29 +90,21 @@ public class PurchaseService {
                     item.getQuantity(),
                     "Compra #" + purchase.getId() + " recebida");
         }
-        return toResponseDTO(purchaseRepository.save(purchase));
+        return purchaseMapper.toResponse(purchaseRepository.save(purchase));
     }
 
     @Transactional
-    public PurchaseResponseDTO cancelPurchase(Integer id) {
-        Purchase purchase = purchaseRepository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Purchase not found with id: " + id));
-
-        if (purchase.getStatus() == Status.RECEBIDA) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot cancel received purchase with id: " + id);
-        }
-        if (purchase.getStatus() == Status.CANCELADA) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Purchase already canceled with id: " + id);
-        }
+    public PurchaseResponseDTO cancel(Integer id) {
+        Purchase purchase = findPurchase(id);
+        purchaseValidator.validateCanCancel(purchase);
 
         purchase.setStatus(Status.CANCELADA);
-        return toResponseDTO(purchaseRepository.save(purchase));
+        return purchaseMapper.toResponse(purchaseRepository.save(purchase));
     }
 
     @Transactional
-    public PurchaseDeletionResponse deletePurchase(Integer id) {
-        Purchase purchase = purchaseRepository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Purchase not found with id: " + id));
+    public PurchaseDeletionResponse delete(Integer id) {
+        Purchase purchase = findPurchase(id);
 
         long purchaseItems = purchase.getItems() == null ? purchaseItemRepository.countByPurchaseId(id) : purchase.getItems().size();
         long stockMovements = stockMovementRepository.countByReasonContaining(receivedMovementReason(id));
@@ -183,7 +134,7 @@ public class PurchaseService {
                     dependencies);
         }
 
-        purchase.setActive(false);
+        purchase.deactivate();
         purchaseRepository.save(purchase);
         return new PurchaseDeletionResponse(
                 true,
@@ -196,10 +147,22 @@ public class PurchaseService {
         return "Compra #" + id + " recebida";
     }
 
-    private String normalizeNotes(String notes) {
-        if (notes == null || notes.trim().isEmpty()) {
-            return null;
-        }
-        return notes.trim();
+    private Purchase findPurchase(Integer id) {
+        return purchaseRepository.findById(id).orElseThrow(() -> new PurchaseNotFoundException(id));
+    }
+
+    private Supplier findSupplier(Integer id) {
+        return supplierRepository.findById(id)
+                .orElseThrow(() -> new PurchaseRelatedEntityNotFoundException("Supplier", id));
+    }
+
+    private Employee findEmployee(Integer id) {
+        return employeeRepository.findById(id)
+                .orElseThrow(() -> new PurchaseRelatedEntityNotFoundException("Employee", id));
+    }
+
+    private Product findProduct(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> new PurchaseRelatedEntityNotFoundException("Product", id));
     }
 }

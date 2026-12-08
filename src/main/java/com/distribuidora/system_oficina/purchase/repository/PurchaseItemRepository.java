@@ -1,23 +1,21 @@
 package com.distribuidora.system_oficina.purchase.repository;
 
 import java.util.Collection;
-import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
 
-public interface PurchaseItemRepository extends JpaRepository <PurchaseItem, Integer> {
+public interface PurchaseItemRepository extends JpaRepository<PurchaseItem, Integer> {
 
-    List<PurchaseItem> findByPurchaseId(Integer purchaseId);
-    List<PurchaseItem> findByProductId(Long productId);
     long countByPurchaseId(Integer purchaseId);
+
     long countByPurchaseIdIn(Collection<Integer> purchaseIds);
+
     long countByProductIdIn(Collection<Long> productIds);
 
     @Modifying
     @Query("delete from PurchaseItem item where item.purchase.id in :purchaseIds")
     void deleteAllByPurchaseIdIn(@Param("purchaseIds") Collection<Integer> purchaseIds);
-
 }

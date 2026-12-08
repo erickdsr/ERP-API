@@ -1,47 +1,28 @@
 package com.distribuidora.system_oficina.purchase.dto;
 
-import java.math.BigDecimal;
-
-import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import lombok.AllArgsConstructor;
+import java.math.BigDecimal;
 import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Builder
-public class PurchaseItemDTO {
-   
-    @NotNull(message = "O product é obrigatório")
-    @Positive
-    @Schema(description = "id do product", example = "1")
-    private Long productId;
+public record PurchaseItemDTO(
+        @NotNull(message = "O produto é obrigatório")
+        @Positive
+        @Schema(description = "ID do produto", example = "1")
+        Long productId,
 
-    @NotNull(message = "A quantidade é obrigatória")
-    @Positive
-    @Schema(description = "quantidade do product", example = "5")
-    private Integer quantity;
-    
-    @NotNull(message = "O preco da unidade é obrigatório")
-    @Positive
-    @Schema(description = "custo da unidade", example = "12.50")
-    private BigDecimal unitCost;
+        @NotNull(message = "A quantidade é obrigatória")
+        @Positive
+        @Schema(description = "Quantidade do produto", example = "5")
+        Integer quantity,
 
-    @Schema(description = "subtotal dos produtos", example = "250.25")
-    private BigDecimal subtotal;
+        @NotNull(message = "O custo unitário é obrigatório")
+        @Positive
+        @Schema(description = "Custo unitário", example = "12.50")
+        BigDecimal unitCost,
 
-     public static PurchaseItemDTO fromEntity(PurchaseItem purchaseItem) {
-        return PurchaseItemDTO.builder()
-                .productId(purchaseItem.getProduct() != null? purchaseItem.getProduct().getId() : null)
-                .quantity(purchaseItem.getQuantity())
-                .unitCost(purchaseItem.getUnitCost())
-                .subtotal(purchaseItem.getSubtotal())
-                .build();
-    }
+        @Schema(description = "Subtotal do item", example = "62.50")
+        BigDecimal subtotal) {
 }
