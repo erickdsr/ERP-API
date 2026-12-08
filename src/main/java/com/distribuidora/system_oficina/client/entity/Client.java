@@ -1,48 +1,53 @@
 package com.distribuidora.system_oficina.client.entity;
 
-import java.sql.Timestamp;
-
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Table;
 import jakarta.persistence.Id;
-import jakarta.persistence.Column;
+import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import static jakarta.persistence.GenerationType.IDENTITY;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
 @Entity
+@AllArgsConstructor
+@Getter
+@Setter
+@EqualsAndHashCode(of = "id")
+@ToString(of = "id")
+@NoArgsConstructor
 @Table(name = "clients")
 public class Client {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = IDENTITY)
     private Integer id;
-    
+
     @Column(name = "name", nullable = false, length = 150)
     private String name;
-    
+
     @Column(name = "email", nullable = false, length = 254)
     private String email;
-    
-    @Column(name =  "phone", nullable = false, length = 20)
+
+    @Column(name = "phone", nullable = false, length = 20)
     private String phone;
 
     @Column(name = "secondary_phone", length = 20)
     private String secondaryPhone;
-    
+
     @Column(name = "cpf_cnpj", nullable = false, length = 20)
     private String cpfCnpj;
-    
+
     @Column(name = "client_type", nullable = false, length = 10)
     private String clientType;
-    
+
     @Column(name = "address", length = 255)
     private String address;
 
@@ -60,25 +65,24 @@ public class Client {
 
     @Column(name = "district", length = 100)
     private String district;
-    
+
     @Column(name = "city", length = 150)
     private String city;
-    
+
     @Column(name = "state", length = 2)
     private String state;
-    
+
     @Column(name = "status", nullable = false)
     private Boolean status = true;
 
     @Column(name = "notes", length = 1000)
     private String notes;
-    
+
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false)
-    private Timestamp createdAt;
-    
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    private Timestamp updatedAt;
-
+    private Instant updatedAt;
 }

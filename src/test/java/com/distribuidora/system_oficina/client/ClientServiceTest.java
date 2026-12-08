@@ -19,7 +19,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.distribuidora.system_oficina.client.mapper.ClientMapper;
+import com.distribuidora.system_oficina.client.validator.ClientValidator;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +33,12 @@ class ClientServiceTest {
 
     @Mock
     private DeletionService deletionService;
+
+    @Spy
+    private ClientMapper clientMapper;
+
+    @Mock
+    private ClientValidator clientValidator;
 
     @InjectMocks
     private ClientService clientService;
@@ -73,17 +82,17 @@ class ClientServiceTest {
 
         when(clientRepository.save(any(Client.class))).thenReturn(savedClient);
 
-        ClientDetailsResponseDTO result = clientService.createClient(request);
+        ClientDetailsResponseDTO result = clientService.create(request);
 
-        assertThat(result.getName()).isEqualTo("Maria");
-        assertThat(result.getCpfCnpj()).isEqualTo("12345678900");
-        assertThat(result.getSecondaryPhone()).isEqualTo("11888887777");
-        assertThat(result.getZipCode()).isEqualTo("01001000");
-        assertThat(result.getStreet()).isEqualTo("Rua A");
-        assertThat(result.getNumber()).isEqualTo("120");
-        assertThat(result.getComplement()).isEqualTo("Casa");
-        assertThat(result.getDistrict()).isEqualTo("Centro");
-        assertThat(result.getNotes()).isEqualTo("Cliente prefere contato pela manha");
+        assertThat(result.name()).isEqualTo("Maria");
+        assertThat(result.cpfCnpj()).isEqualTo("12345678900");
+        assertThat(result.secondaryPhone()).isEqualTo("11888887777");
+        assertThat(result.zipCode()).isEqualTo("01001000");
+        assertThat(result.street()).isEqualTo("Rua A");
+        assertThat(result.number()).isEqualTo("120");
+        assertThat(result.complement()).isEqualTo("Casa");
+        assertThat(result.district()).isEqualTo("Centro");
+        assertThat(result.notes()).isEqualTo("Cliente prefere contato pela manha");
         verify(clientRepository).save(any(Client.class));
     }
 
@@ -93,11 +102,11 @@ class ClientServiceTest {
         when(clientRepository.countByStatus(true)).thenReturn(8L);
         when(clientRepository.countByStatus(false)).thenReturn(2L);
 
-        var result = clientService.getClientSummary();
+        var result = clientService.getSummary();
 
-        assertThat(result.getActiveCount()).isEqualTo(8);
-        assertThat(result.getInactiveCount()).isEqualTo(2);
-        assertThat(result.getTotalCount()).isEqualTo(10);
+        assertThat(result.activeCount()).isEqualTo(8);
+        assertThat(result.inactiveCount()).isEqualTo(2);
+        assertThat(result.totalCount()).isEqualTo(10);
     }
 
     @Test
@@ -105,7 +114,7 @@ class ClientServiceTest {
     void getClientById_idNaoExistente_deveLancarExcecao() {
         when(clientRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class, () -> clientService.getClientById(99));
+        assertThrows(ResponseStatusException.class, () -> clientService.findById(99));
     }
 
     @Test
@@ -141,24 +150,24 @@ class ClientServiceTest {
         when(clientRepository.findById(1)).thenReturn(Optional.of(existing));
         when(clientRepository.save(any(Client.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ClientDetailsResponseDTO result = clientService.updateClient(1, request);
+        ClientDetailsResponseDTO result = clientService.update(1, request);
 
-        assertThat(result.getName()).isEqualTo("Joao");
-        assertThat(result.getPhone()).isEqualTo("1234567890");
-        assertThat(result.getZipCode()).isEqualTo("01001000");
-        assertThat(result.getStreet()).isEqualTo("Rua Antiga");
-        assertThat(result.getNumber()).isEqualTo("10");
-        assertThat(result.getComplement()).isEqualTo("Fundos");
-        assertThat(result.getDistrict()).isEqualTo("Centro");
-        assertThat(result.getNotes()).isEqualTo("Observacao original");
-        assertThat(result.getStatus()).isTrue();
+        assertThat(result.name()).isEqualTo("Joao");
+        assertThat(result.phone()).isEqualTo("1234567890");
+        assertThat(result.zipCode()).isEqualTo("01001000");
+        assertThat(result.street()).isEqualTo("Rua Antiga");
+        assertThat(result.number()).isEqualTo("10");
+        assertThat(result.complement()).isEqualTo("Fundos");
+        assertThat(result.district()).isEqualTo("Centro");
+        assertThat(result.notes()).isEqualTo("Observacao original");
+        assertThat(result.status()).isTrue();
         verify(clientRepository).save(any(Client.class));
     }
 
     @Test
     @DisplayName("deleteClient deve delegar para o gerenciador de exclusao")
     void deleteClient_deveDelegarParaDeletionService() {
-        clientService.deleteClient(1);
+        clientService.delete(1);
 
         verify(deletionService).delete(DeletionResource.CLIENT, 1);
     }

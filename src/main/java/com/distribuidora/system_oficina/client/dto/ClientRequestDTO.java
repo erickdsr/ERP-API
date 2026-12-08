@@ -1,91 +1,84 @@
 package com.distribuidora.system_oficina.client.dto;
 
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.Builder;
-import lombok.AllArgsConstructor;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Builder;
 
-@AllArgsConstructor
-@Data
 @Builder
-@NoArgsConstructor
-public class ClientRequestDTO {
+public record ClientRequestDTO(
+        @NotBlank
+        @Size(max = 150)
+        @Schema(description = "Nome completo", example = "Maria Silva")
+        String name,
 
-    @NotBlank
-    @Size(max = 150)
-    @Schema(description = "Client full name", example = "John Smith")
-    private String name;
-    
-    @NotBlank
-    @Size(max = 20)
-    @Pattern(regexp = "^(\\d{11}|\\d{14})$", message = "CPF/CNPJ deve conter 11 ou 14 digitos")
-    @Schema(description = "Client CPF or CNPJ", example = "123.456.789-00")
-    private String cpfCnpj;
-    
-    @Size(max = 254)
-    @Schema(description = "Client email address", example = "john.smith@email.com")
-    private String email;
+        @NotBlank
+        @Size(max = 20)
+        @Pattern(regexp = "^(\\d{11}|\\d{14})$", message = "CPF/CNPJ deve conter 11 ou 14 dígitos")
+        @Schema(description = "CPF ou CNPJ", example = "12345678900")
+        String cpfCnpj,
 
-    @NotBlank
-    @Size(max = 254)
-    @Schema(description = "Client type", example = "INDIVIDUAL")
-    private String clientType;
-    
-    @NotBlank
-    @Size(max = 20)
-    @Schema(description = "Client phone number", example = "(11) 98765-4321")
-    private String phone;
+        @Size(max = 254)
+        @Schema(description = "E-mail")
+        String email,
 
-    @Size(max = 20)
-    @Schema(description = "Client secondary phone number", example = "(11) 98888-7777")
-    private String secondaryPhone;
+        @NotBlank
+        @Size(max = 254)
+        @Schema(description = "Tipo de cliente", example = "PF")
+        String clientType,
 
-    @Size(max = 255)
-    @Schema(description = "Client address", example = "Main Street, 123")
-    private String address;
+        @NotBlank
+        @Size(max = 20)
+        @Schema(description = "Telefone")
+        String phone,
 
-    @Size(max = 8)
-    @Pattern(regexp = "^(\\d{8})?$", message = "CEP deve conter 8 digitos")
-    @Schema(description = "Client ZIP code", example = "01001000")
-    private String zipCode;
+        @Size(max = 20)
+        @Schema(description = "Telefone secundário")
+        String secondaryPhone,
 
-    @Size(max = 150)
-    @Schema(description = "Client street", example = "Rua das Flores")
-    private String street;
+        @Size(max = 255)
+        @Schema(description = "Endereço completo legado")
+        String address,
 
-    @Size(max = 20)
-    @Schema(description = "Client address number", example = "123")
-    private String number;
+        @Size(max = 8)
+        @Pattern(regexp = "^(\\d{8})?$", message = "CEP deve conter 8 dígitos")
+        @Schema(description = "CEP")
+        String zipCode,
 
-    @Size(max = 120)
-    @Schema(description = "Client address complement", example = "Sala 4")
-    private String complement;
+        @Size(max = 150)
+        @Schema(description = "Rua")
+        String street,
 
-    @Size(max = 100)
-    @Schema(description = "Client district", example = "Centro")
-    private String district;
+        @Size(max = 20)
+        @Schema(description = "Número")
+        String number,
 
-    @Size(max = 100)
-    @Schema(description = "Client city", example = "São Paulo")
-    private String city;
+        @Size(max = 120)
+        @Schema(description = "Complemento")
+        String complement,
 
-    @Size(max = 100)
-    @Pattern(
-            regexp = "^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)?$",
-            message = "State must be a valid Brazilian UF")
-    @Schema(description = "Client state", example = "SP")
-    private String state;
+        @Size(max = 100)
+        @Schema(description = "Bairro")
+        String district,
 
-    @NotNull
-    @Schema(description = "Client active status", example = "true")
-    private Boolean status;
+        @Size(max = 100)
+        @Schema(description = "Cidade")
+        String city,
 
-    @Size(max = 1000)
-    @Schema(description = "Client notes", example = "Prefere contato por telefone no periodo da manha")
-    private String notes;
+        @Size(max = 100)
+        @Pattern(
+                regexp = "^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)?$",
+                message = "Estado deve conter uma UF brasileira válida")
+        @Schema(description = "UF")
+        String state,
+
+        @NotNull
+        @Schema(description = "Status ativo", example = "true")
+        Boolean status,
+
+        @Size(max = 1000)
+        @Schema(description = "Observações")
+        String notes) {
 }
