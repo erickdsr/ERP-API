@@ -88,7 +88,7 @@ public class StockService {
                 .collect(Collectors.toList());
     }
 
-    public List<StockMovementDTO> listMovementProduct(Integer productId) {
+    public List<StockMovementDTO> listMovementProduct(Long productId) {
         return stockMovementRepository.findByProductId(productId).stream()
                 .map(this::toMovementDTO)
                 .collect(Collectors.toList());

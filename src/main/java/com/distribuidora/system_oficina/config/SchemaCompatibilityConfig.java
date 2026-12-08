@@ -33,15 +33,13 @@ public class SchemaCompatibilityConfig {
             jdbcTemplate.execute("ALTER TABLE clients ADD COLUMN IF NOT EXISTS complement varchar(120)");
             jdbcTemplate.execute("ALTER TABLE clients ADD COLUMN IF NOT EXISTS district varchar(100)");
             jdbcTemplate.execute("ALTER TABLE clients ADD COLUMN IF NOT EXISTS notes varchar(1000)");
-            jdbcTemplate.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS internal_code varchar(20)");
             jdbcTemplate.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS brand varchar(80)");
             jdbcTemplate.execute("ALTER TABLE products ADD COLUMN IF NOT EXISTS primary_supplier_id integer");
             jdbcTemplate.execute("ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS previous_balance integer");
             jdbcTemplate.execute("ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS current_balance integer");
-            jdbcTemplate.execute("UPDATE products SET internal_code = 'PROD-' || LPAD(id::text, 6, '0') WHERE internal_code IS NULL OR TRIM(internal_code) = '' OR internal_code LIKE 'TMP-%'");
             jdbcTemplate.execute("UPDATE products SET part_number = TRIM(part_number) WHERE part_number IS NOT NULL");
             jdbcTemplate.execute("UPDATE products SET barcode = TRIM(barcode) WHERE barcode IS NOT NULL");
-            jdbcTemplate.execute("UPDATE products SET barcode = NULL WHERE barcode IS NOT NULL AND (TRIM(barcode) = '' OR barcode !~ '^[0-9]+$' OR barcode LIKE 'PROD-%')");
+            jdbcTemplate.execute("UPDATE products SET barcode = NULL WHERE barcode IS NOT NULL AND (TRIM(barcode) = '' OR barcode !~ '^[0-9]+$')");
             jdbcTemplate.execute("UPDATE products SET part_number = 'LEGACY-' || LPAD(id::text, 6, '0') WHERE part_number IS NULL OR TRIM(part_number) = ''");
             jdbcTemplate.execute("""
                     WITH duplicated_parts AS (
@@ -80,7 +78,6 @@ public class SchemaCompatibilityConfig {
                         CONSTRAINT uk_product_supplier_options_product_supplier UNIQUE (product_id, supplier_id)
                     )
                     """);
-            jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS uk_products_internal_code ON products(internal_code)");
             jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS uk_products_part_number_lower ON products(LOWER(part_number))");
             jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS uk_products_barcode ON products(barcode) WHERE barcode IS NOT NULL");
         };

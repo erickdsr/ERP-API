@@ -4,7 +4,7 @@ import java.util.Map;
 
 public record DeletionReportDTO(
         String entity,
-        Integer id,
+        Long id,
         boolean hasDependencies,
         boolean physicalDeletionAllowed,
         Map<String, Long> dependencies) {

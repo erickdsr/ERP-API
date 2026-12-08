@@ -10,11 +10,11 @@ import com.distribuidora.system_oficina.stock.entity.StockMovementType;
 public interface StockMovementRepository extends JpaRepository<StockMovement, Integer> {
     
     List<StockMovement> findByProduct(Product product);
-    List<StockMovement> findByProductId(Integer productId);
+    List<StockMovement> findByProductId(Long productId);
     List<StockMovement> findByEmployeeId(Integer employeeId);
     List<StockMovement> findByType(StockMovementType type);
-    long countByProductId(Integer productId);
-    long countByProductIdIn(Collection<Integer> productIds);
+    long countByProductId(Long productId);
+    long countByProductIdIn(Collection<Long> productIds);
     long countByEmployeeId(Integer employeeId);
     long countByReasonContaining(String reason);
 

@@ -12,12 +12,12 @@ import com.distribuidora.system_oficina.sale.entity.SaleItem;
 public interface SaleItemRepository extends JpaRepository <SaleItem, Integer> {
 
     List<SaleItem> findBySaleId(Integer saleId);
-    List<SaleItem> findByProductId(Integer productId);
+    List<SaleItem> findByProductId(Long productId);
     List<SaleItem> findBySubtotal(BigDecimal subtotal);
     long countBySaleIdIn(Collection<Integer> saleIds);
-    long countByProductIdIn(Collection<Integer> productIds);
+    long countByProductIdIn(Collection<Long> productIds);
 
     @Query("select distinct item.sale.id from SaleItem item where item.product.id in :productIds")
-    Set<Integer> findSaleIdsByProductIdIn(@Param("productIds") Collection<Integer> productIds);
+    Set<Integer> findSaleIdsByProductIdIn(@Param("productIds") Collection<Long> productIds);
 
 }

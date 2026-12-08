@@ -42,9 +42,6 @@ public class Product {
     @Column(name = "name", nullable = false, length = 150)
     private String name;
 
-    @Column(name = "internal_code", length = 20)
-    private String internalCode;
-
     @Column(name = "description")
     private String description;
 
@@ -85,4 +82,8 @@ public class Product {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public void deactivate() {
+        this.active = false;
+    }
 }

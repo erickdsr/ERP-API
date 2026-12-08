@@ -31,22 +31,27 @@ public class SupplierService {
     private SupplierResponseDTO toResponseDTO(Supplier entity) {
         return SupplierResponseDTO.fromEntity(entity);
     }
+    @Transactional(readOnly = true)
     public List<SupplierResponseDTO> listSupplier(boolean includeInactive) {
         return (includeInactive ? supplierRepository.findAllByOrderByNameAsc() : supplierRepository.findByStatusOrderByNameAsc(true)).stream()
                 .map(this::toResponseDTO)
                 .collect(Collectors.toList());
     }
+    @Transactional(readOnly = true)
     public List<SupplierResponseDTO> listSupplier() {
         return listSupplier(false);
     }
+    @Transactional(readOnly = true)
     public SupplierResponseDTO getSupplierById(Integer id) {
         return toResponseDTO(supplierRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier not found with id: " + id)));
     }
+    @Transactional
     public SupplierResponseDTO createSupplier(SupplierRequestDTO dto) {
         Supplier supplier = toEntity(dto);
         return toResponseDTO(supplierRepository.save(supplier));
     }
+    @Transactional
     public SupplierResponseDTO updateSupplier(Integer id, SupplierRequestDTO dto) {
         Supplier entity = supplierRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier not found with id: " + id));
@@ -58,6 +63,7 @@ public class SupplierService {
         return deletionService.delete(DeletionResource.SUPPLIER, id);
     }
 
+    @Transactional(readOnly = true)
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.SUPPLIER, id);
     }

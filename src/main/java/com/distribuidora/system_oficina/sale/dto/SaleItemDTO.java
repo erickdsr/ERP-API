@@ -22,7 +22,7 @@ public class SaleItemDTO {
     @NotNull
     @Positive
     @Schema(description = "id do produto", example = "5")
-    private Integer productId;
+    private Long productId;
     
     @NotNull
     @Positive

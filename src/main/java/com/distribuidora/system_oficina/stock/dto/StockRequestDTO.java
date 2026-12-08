@@ -19,7 +19,7 @@ public class StockRequestDTO {
     @NotNull(message = "O produto é obrigatório")
     @Positive
     @Schema(description = "id do product", example = "1")
-    private Integer productId;
+    private Long productId;
     
     @NotNull
     @PositiveOrZero

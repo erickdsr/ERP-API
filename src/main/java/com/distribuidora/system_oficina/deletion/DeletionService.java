@@ -19,6 +19,7 @@ import com.distribuidora.system_oficina.stock.repository.StockMovementRepository
 import com.distribuidora.system_oficina.stock.repository.StockRepository;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
 import com.distribuidora.system_oficina.supplier.repository.SupplierRepository;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,20 +48,36 @@ public class DeletionService {
 
     @Transactional(readOnly = true)
     public DeletionReportDTO report(DeletionResource resource, Integer id) {
+        if (resource == DeletionResource.PRODUCT) {
+            return reportProduct(id.longValue());
+        }
         assertExists(resource, id);
         Map<String, Long> dependencies = dependenciesFor(resource, id);
         boolean hasDependencies = dependencies.values().stream().anyMatch(count -> count > 0);
-        return new DeletionReportDTO(resource.name(), id, hasDependencies, !hasDependencies, dependencies);
+        return new DeletionReportDTO(resource.name(), id.longValue(), hasDependencies, !hasDependencies, dependencies);
+    }
+
+    @Transactional(readOnly = true)
+    public DeletionReportDTO reportProduct(Long id) {
+        findProduct(id);
+        Map<String, Long> dependencies = new LinkedHashMap<>();
+        addProductTreeCounts(dependencies, List.of(id));
+        boolean hasDependencies = dependencies.values().stream().anyMatch(count -> count > 0);
+        return new DeletionReportDTO(
+                DeletionResource.PRODUCT.name(), id, hasDependencies, !hasDependencies, dependencies);
     }
 
     @Transactional
     public DeletionResultDTO delete(DeletionResource resource, Integer id) {
+        if (resource == DeletionResource.PRODUCT) {
+            return deleteProduct(id.longValue());
+        }
         DeletionReportDTO report = report(resource, id);
         if (report.hasDependencies()) {
             softDelete(resource, id);
             return new DeletionResultDTO(
                     resource.name(),
-                    id,
+                    id.longValue(),
                     DeletionMode.SOFT_DELETE,
                     label(resource) + " desativado com sucesso.",
                     "O historico foi preservado.",
@@ -70,9 +87,35 @@ public class DeletionService {
         deleteRoot(resource, id);
         return new DeletionResultDTO(
                 resource.name(),
-                id,
+                id.longValue(),
                 DeletionMode.PHYSICAL_DELETE,
                 label(resource) + " excluido com sucesso.",
+                "Nenhum vinculo historico foi encontrado.",
+                report);
+    }
+
+    @Transactional
+    public DeletionResultDTO deleteProduct(Long id) {
+        DeletionReportDTO report = reportProduct(id);
+        if (report.hasDependencies()) {
+            Product product = findProduct(id);
+            product.deactivate();
+            productRepository.save(product);
+            return new DeletionResultDTO(
+                    DeletionResource.PRODUCT.name(),
+                    id,
+                    DeletionMode.SOFT_DELETE,
+                    label(DeletionResource.PRODUCT) + " desativado com sucesso.",
+                    "O historico foi preservado.",
+                    report);
+        }
+
+        productRepository.delete(findProduct(id));
+        return new DeletionResultDTO(
+                DeletionResource.PRODUCT.name(),
+                id,
+                DeletionMode.PHYSICAL_DELETE,
+                label(DeletionResource.PRODUCT) + " excluido com sucesso.",
                 "Nenhum vinculo historico foi encontrado.",
                 report);
     }
@@ -88,7 +131,9 @@ public class DeletionService {
     }
 
     private Map<String, Long> categoryDependencies(Integer id) {
-        List<Integer> productIds = productRepository.findAllByCategoryId(id).stream().map(Product::getId).toList();
+        List<Long> productIds = productRepository.findAllByCategoryId(id).stream()
+                .map(Product::getId)
+                .toList();
         Map<String, Long> dependencies = new LinkedHashMap<>();
         dependencies.put("products", (long) productIds.size());
         addProductTreeCounts(dependencies, productIds);
@@ -114,12 +159,14 @@ public class DeletionService {
 
     private Map<String, Long> productDependencies(Integer id) {
         Map<String, Long> dependencies = new LinkedHashMap<>();
-        addProductTreeCounts(dependencies, List.of(id));
+        addProductTreeCounts(dependencies, List.of(id.longValue()));
         return dependencies;
     }
 
     private Map<String, Long> supplierDependencies(Integer id) {
-        List<Integer> productIds = productRepository.findAllBySupplierId(id).stream().map(Product::getId).toList();
+        List<Long> productIds = productRepository.findAllBySupplierId(id).stream()
+                .map(Product::getId)
+                .toList();
         List<Integer> purchaseIds = purchaseRepository.findBySupplierId(id).stream().map(Purchase::getId).toList();
         Map<String, Long> dependencies = new LinkedHashMap<>();
         dependencies.put("products", (long) productIds.size());
@@ -129,7 +176,7 @@ public class DeletionService {
         return dependencies;
     }
 
-    private void addProductTreeCounts(Map<String, Long> dependencies, Collection<Integer> productIds) {
+    private void addProductTreeCounts(Map<String, Long> dependencies, Collection<Long> productIds) {
         dependencies.putIfAbsent("stock", 0L);
         dependencies.putIfAbsent("movements", 0L);
         dependencies.putIfAbsent("purchaseItems", 0L);
@@ -167,7 +214,7 @@ public class DeletionService {
             }
             case PRODUCT -> {
                 Product product = findProduct(id);
-                product.setStatus(false);
+                product.deactivate();
                 productRepository.save(product);
             }
             case SUPPLIER -> {
@@ -214,6 +261,11 @@ public class DeletionService {
     }
 
     private Product findProduct(Integer id) {
+        return productRepository.findById(id.longValue())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found with id: " + id));
+    }
+
+    private Product findProduct(Long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found with id: " + id));
     }

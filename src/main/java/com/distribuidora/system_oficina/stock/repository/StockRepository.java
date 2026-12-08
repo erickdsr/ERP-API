@@ -10,8 +10,8 @@ import com.distribuidora.system_oficina.stock.entity.Stock;
 public interface StockRepository extends JpaRepository<Stock, Integer> {
 
     Optional<Stock> findByProduct(Product product);
-    Optional<Stock> findByProductId(Integer productId);
+    Optional<Stock> findByProductId(Long productId);
     List<Stock> findByQuantityLessThan(Integer minQuantity);
-    long countByProductId(Integer productId);
-    long countByProductIdIn(Collection<Integer> productIds);
+    long countByProductId(Long productId);
+    long countByProductIdIn(Collection<Long> productIds);
 }

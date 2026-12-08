@@ -33,22 +33,27 @@ public class CategoryService {
     private CategoryResponseDTO toResponseDTO(Category entity) {
         return CategoryResponseDTO.fromEntity(entity);
     }
+    @Transactional(readOnly = true)
     public List<CategoryResponseDTO> listCategory(boolean includeInactive) {
         return (includeInactive ? categoryRepository.findAll() : categoryRepository.findByStatus(true)).stream()
                 .map(this::toResponseDTO)
                 .collect(Collectors.toList());
     }
+    @Transactional(readOnly = true)
     public List<CategoryResponseDTO> listCategory() {
         return listCategory(false);
     }
+    @Transactional(readOnly = true)
     public CategoryResponseDTO getCategoryById(Integer id) {
         return toResponseDTO(categoryRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found with id: " + id)));
     }
+    @Transactional
     public CategoryResponseDTO createCategory(CategoryRequestDTO dto) {
         Category category = toEntity(dto);
         return toResponseDTO(categoryRepository.save(category));
     }
+    @Transactional
     public CategoryResponseDTO updateCategory(Integer id, CategoryRequestDTO dto) {
         Category category = categoryRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found with id: " + id));
@@ -62,7 +67,7 @@ public class CategoryService {
         return deletionService.delete(DeletionResource.CATEGORY, id);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.CATEGORY, id);
     }

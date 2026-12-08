@@ -18,7 +18,7 @@ public class StockResponseDTO {
     private Integer id;
 
     @Schema(description = "id do product")
-    private Integer productId;
+    private Long productId;
 
     @Schema(description = "quantidade do product")
     private Integer quantity;

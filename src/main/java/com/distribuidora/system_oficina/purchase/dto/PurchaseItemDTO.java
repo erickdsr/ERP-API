@@ -21,7 +21,7 @@ public class PurchaseItemDTO {
     @NotNull(message = "O product é obrigatório")
     @Positive
     @Schema(description = "id do product", example = "1")
-    private Integer productId;
+    private Long productId;
 
     @NotNull(message = "A quantidade é obrigatória")
     @Positive

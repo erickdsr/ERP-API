@@ -24,7 +24,7 @@ public class StockMovementDTO {
     @NotNull(message = "O product é obrigatório")
     @Positive
     @Schema(description = "id do product", example = "1")
-    private Integer product;
+    private Long product;
     
     @NotNull(message = "O em,ployee é obrigatório")
     @Positive

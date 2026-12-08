@@ -66,7 +66,7 @@ public class StockController {
 
     @GetMapping("/movements/{productId}")
     @Operation(summary = "List movements by product", description = "Returns the movement history for a specific product")
-    public ResponseEntity<List<StockMovementDTO>> listMovementProduct(@PathVariable Integer productId) {
+    public ResponseEntity<List<StockMovementDTO>> listMovementProduct(@PathVariable Long productId) {
         return ResponseEntity.ok(stockService.listMovementProduct(productId));
     }
 }

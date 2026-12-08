@@ -58,15 +58,18 @@ public class ClientService {
         return ClientListResponseDTO.fromEntity(entity);
     }
 
+    @Transactional(readOnly = true)
     public List<ClientListResponseDTO> listClients(boolean includeInactive) {
         return (includeInactive ? clientRepository.findAll() : clientRepository.findByStatus(true)).stream()
                 .map(this::toListResponseDTO)
                 .collect(Collectors.toList());
     }
+    @Transactional(readOnly = true)
     public List<ClientListResponseDTO> listClients() {
         return listClients(false);
     }
 
+    @Transactional(readOnly = true)
     public ClientSummaryResponseDTO getClientSummary() {
         long activeCount = clientRepository.countByStatus(true);
         long inactiveCount = clientRepository.countByStatus(false);
@@ -77,6 +80,7 @@ public class ClientService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public List<ClientCityFilterOptionDTO> listCityFilterOptions(String states, String statusFilter) {
         List<String> normalizedStates = !StringUtils.hasText(states) ? List.of() : Arrays.stream(states.split(","))
                 .filter(StringUtils::hasText)
@@ -101,14 +105,17 @@ public class ClientService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
     public ClientDetailsResponseDTO getClientById(Integer id) {
         return toDetailsResponseDTO(clientRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found with id: " + id)));
     }
+    @Transactional
     public ClientDetailsResponseDTO createClient(ClientRequestDTO dto) {
         Client client = toEntity(dto);
         return toDetailsResponseDTO(clientRepository.save(client));
     }
+    @Transactional
     public ClientDetailsResponseDTO updateClient(Integer id, ClientRequestDTO dto) {
         Client entity = clientRepository.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found with id: " + id));
@@ -176,6 +183,7 @@ public class ClientService {
         return deletionService.delete(DeletionResource.CLIENT, id);
     }
 
+    @Transactional(readOnly = true)
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.CLIENT, id);
     }

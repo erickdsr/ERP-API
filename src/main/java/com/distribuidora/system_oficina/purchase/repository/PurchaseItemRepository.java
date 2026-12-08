@@ -11,10 +11,10 @@ import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
 public interface PurchaseItemRepository extends JpaRepository <PurchaseItem, Integer> {
 
     List<PurchaseItem> findByPurchaseId(Integer purchaseId);
-    List<PurchaseItem> findByProductId(Integer productId);
+    List<PurchaseItem> findByProductId(Long productId);
     long countByPurchaseId(Integer purchaseId);
     long countByPurchaseIdIn(Collection<Integer> purchaseIds);
-    long countByProductIdIn(Collection<Integer> productIds);
+    long countByProductIdIn(Collection<Long> productIds);
 
     @Modifying
     @Query("delete from PurchaseItem item where item.purchase.id in :purchaseIds")

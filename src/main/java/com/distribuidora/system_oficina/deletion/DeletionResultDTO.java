@@ -2,7 +2,7 @@ package com.distribuidora.system_oficina.deletion;
 
 public record DeletionResultDTO(
         String entity,
-        Integer id,
+        Long id,
         DeletionMode mode,
         String message,
         String detail,
