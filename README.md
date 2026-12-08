@@ -20,25 +20,30 @@ API REST para gestão de distribuidoras e oficinas automotivas. Este repositóri
 - movimentações e regras de exclusão segura;
 - documentação interativa e endpoint de saúde da API.
 
-Os módulos Java estão organizados por domínio em `src/main/java/com/distribuidora/system_oficina`.
+Os módulos Java estão organizados por domínio em `../src/main/java/com/distribuidora/system_oficina`.
 
 ## Configuração local
 
-1. Inicie o PostgreSQL com `docker compose up -d postgres` ou use uma instância PostgreSQL local.
-2. Configure no terminal as variáveis de banco e JWT listadas abaixo e execute na raiz do projeto:
+Copie `../data/.env.example` para `../data/.env` e defina valores seguros para `JWT_SECRET` e `ADMIN_PASSWORD`.
 
-   ```powershell
-   .\mvnw.cmd spring-boot:run
-   ```
+Inicie o PostgreSQL pelo Docker Compose:
+
+```powershell
+docker compose --env-file data/.env -f data/docker-compose.yml up -d postgres
+```
+
+Para executar a API localmente, configure no terminal as variáveis de banco e JWT listadas abaixo e execute na raiz do projeto:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
 
 A API fica disponível em `http://localhost:8080`. O Swagger fica em `http://localhost:8080/swagger-ui/index.html`, e a saúde da aplicação em `http://localhost:8080/actuator/health`.
 
-## Executar com Docker Compose
-
-Copie `.env.example` para `.env`, defina valores seguros para `JWT_SECRET` e `ADMIN_PASSWORD` e execute:
+## Executar tudo com Docker Compose
 
 ```powershell
-docker compose up --build
+docker compose --env-file data/.env -f data/docker-compose.yml up --build
 ```
 
 Isso inicia a API e o PostgreSQL. O banco usa o volume persistente `postgres_data`.
@@ -64,14 +69,17 @@ Isso inicia a API e o PostgreSQL. O banco usa o volume persistente `postgres_dat
 .
 ├── .github/workflows/CI.yml
 ├── .mvn/wrapper/
-├── database/
+├── data/
+│   ├── distribuidora_mvp.sql
+│   ├── Dockerfile
+│   ├── Dockerfile.dockerignore
+│   ├── docker-compose.yml
+│   └── .env.example
+├── docs/README.md
 ├── src/main/       # API e configuração Spring
 ├── src/test/       # Testes automatizados
-├── Dockerfile
-├── docker-compose.yml
 ├── mvnw
-├── pom.xml
-└── README.md
+└── pom.xml
 ```
 
 ## Testes
