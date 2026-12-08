@@ -20,7 +20,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
@@ -59,13 +58,6 @@ public class EmployeeController {
     @Operation(summary = "Delete an employee", description = "Deletes the employee identified by the provided ID")
     public ResponseEntity<DeletionResultDTO> deleteEmployee(@PathVariable Integer id) {
         return ResponseEntity.ok(employeeService.deleteEmployee(id));
-    }
-
-    @DeleteMapping("/{id}/force")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Force delete an employee", description = "Deletes the employee and its dependent records")
-    public ResponseEntity<DeletionResultDTO> forceDeleteEmployee(@PathVariable Integer id) {
-        return ResponseEntity.ok(employeeService.forceDeleteEmployee(id));
     }
 
     @GetMapping("/{id}/deletion-report")

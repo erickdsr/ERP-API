@@ -84,11 +84,6 @@ public class EmployeeService {
         return deletionService.delete(DeletionResource.EMPLOYEE, id);
     }
 
-    public DeletionResultDTO forceDeleteEmployee(Integer id) {
-        ensureCanRemoveEmployee(id);
-        return deletionService.forceDelete(DeletionResource.EMPLOYEE, id);
-    }
-
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.EMPLOYEE, id);
     }

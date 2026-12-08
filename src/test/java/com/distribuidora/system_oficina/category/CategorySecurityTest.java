@@ -58,19 +58,4 @@ class CategorySecurityTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void shouldAllowAdminToForceDeleteCategory() throws Exception {
-        mockMvc.perform(delete("/categories/{id}/force", 1)
-                .with(user("admin@email.com").roles("ADMIN")))
-                .andExpect(status().isOk());
-
-        verify(categoryService).forceDeleteCategory(1);
-    }
-
-    @Test
-    void shouldDenyManagerFromForceDeletingCategory() throws Exception {
-        mockMvc.perform(delete("/categories/{id}/force", 1)
-                        .with(user("manager@email.com").roles("MANAGER")))
-                .andExpect(status().isForbidden());
-    }
 }

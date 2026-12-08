@@ -176,11 +176,6 @@ public class ClientService {
         return deletionService.delete(DeletionResource.CLIENT, id);
     }
 
-    @Transactional
-    public DeletionResultDTO forceDeleteClient(Integer id) {
-        return deletionService.forceDelete(DeletionResource.CLIENT, id);
-    }
-
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.CLIENT, id);
     }

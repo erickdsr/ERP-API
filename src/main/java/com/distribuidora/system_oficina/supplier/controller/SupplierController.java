@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -61,13 +60,6 @@ public class SupplierController {
     @Operation(summary = "Delete a supplier", description = "Deletes the supplier identified by the provided ID")
     public ResponseEntity<DeletionResultDTO> deleteSupplier(@PathVariable Integer id) {
         return ResponseEntity.ok(supplierService.deleteSupplier(id));
-    }
-
-    @DeleteMapping("/{id}/force")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Force delete a supplier", description = "Deletes the supplier and its dependent records")
-    public ResponseEntity<DeletionResultDTO> forceDeleteSupplier(@PathVariable Integer id) {
-        return ResponseEntity.ok(supplierService.forceDeleteSupplier(id));
     }
 
     @GetMapping("/{id}/deletion-report")

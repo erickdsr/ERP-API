@@ -3,7 +3,6 @@ package com.distribuidora.system_oficina.product.controller;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -59,13 +58,6 @@ public class ProductController {
     @Operation(summary = "Delete a product", description = "Deletes the product identified by the provided ID")
     public ResponseEntity<DeletionResultDTO> deleteProduct(@PathVariable Integer id) {
         return ResponseEntity.ok(productService.deleteProduct(id));
-    }
-
-    @DeleteMapping("/{id}/force")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Force delete a product", description = "Deletes the product and its dependent records")
-    public ResponseEntity<DeletionResultDTO> forceDeleteProduct(@PathVariable Integer id) {
-        return ResponseEntity.ok(productService.forceDeleteProduct(id));
     }
 
     @GetMapping("/{id}/deletion-report")

@@ -171,11 +171,6 @@ public class ProductService {
         return deletionService.delete(DeletionResource.PRODUCT, id);
     }
 
-    @Transactional
-    public DeletionResultDTO forceDeleteProduct(Integer id) {
-        return deletionService.forceDelete(DeletionResource.PRODUCT, id);
-    }
-
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.PRODUCT, id);
     }

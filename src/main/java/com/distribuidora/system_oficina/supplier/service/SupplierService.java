@@ -58,11 +58,6 @@ public class SupplierService {
         return deletionService.delete(DeletionResource.SUPPLIER, id);
     }
 
-    @Transactional
-    public DeletionResultDTO forceDeleteSupplier(Integer id) {
-        return deletionService.forceDelete(DeletionResource.SUPPLIER, id);
-    }
-
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.SUPPLIER, id);
     }

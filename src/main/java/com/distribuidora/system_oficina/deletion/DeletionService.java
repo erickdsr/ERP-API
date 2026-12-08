@@ -8,7 +8,6 @@ import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.product.service.ProductDependencyDeletionService;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseItemRepository;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseRepository;
@@ -20,7 +19,6 @@ import com.distribuidora.system_oficina.stock.repository.StockMovementRepository
 import com.distribuidora.system_oficina.stock.repository.StockRepository;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
 import com.distribuidora.system_oficina.supplier.repository.SupplierRepository;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +36,6 @@ public class DeletionService {
     private final ClientRepository clientRepository;
     private final EmployeeRepository employeeRepository;
     private final ProductRepository productRepository;
-    private final ProductDependencyDeletionService productDependencyDeletionService;
     private final PurchaseRepository purchaseRepository;
     private final PurchaseItemRepository purchaseItemRepository;
     private final SaleRepository saleRepository;
@@ -77,27 +74,6 @@ public class DeletionService {
                 DeletionMode.PHYSICAL_DELETE,
                 label(resource) + " excluido com sucesso.",
                 "Nenhum vinculo historico foi encontrado.",
-                report);
-    }
-
-    @Transactional
-    public DeletionResultDTO forceDelete(DeletionResource resource, Integer id) {
-        DeletionReportDTO report = report(resource, id);
-
-        switch (resource) {
-            case CATEGORY -> forceDeleteCategory(id);
-            case CLIENT -> forceDeleteClient(id);
-            case EMPLOYEE -> forceDeleteEmployee(id);
-            case PRODUCT -> forceDeleteProduct(id);
-            case SUPPLIER -> forceDeleteSupplier(id);
-        }
-
-        return new DeletionResultDTO(
-                resource.name(),
-                id,
-                DeletionMode.FORCE_DELETE,
-                label(resource) + " excluido definitivamente.",
-                "Os registros vinculados foram removidos em ordem segura.",
                 report);
     }
 
@@ -210,63 +186,6 @@ public class DeletionService {
             case PRODUCT -> productRepository.delete(findProduct(id));
             case SUPPLIER -> supplierRepository.delete(findSupplier(id));
         }
-    }
-
-    private void forceDeleteCategory(Integer id) {
-        List<Product> products = productRepository.findAllByCategoryId(id);
-        List<Integer> productIds = products.stream().map(Product::getId).toList();
-        productDependencyDeletionService.deleteByProductIds(productIds);
-        productRepository.deleteAll(products);
-        categoryRepository.delete(findCategory(id));
-    }
-
-    private void forceDeleteClient(Integer id) {
-        List<Sale> sales = saleRepository.findByClientId(id);
-        deleteSales(sales);
-        clientRepository.delete(findClient(id));
-    }
-
-    private void forceDeleteEmployee(Integer id) {
-        List<Purchase> purchases = purchaseRepository.findByEmployeeId(id);
-        deletePurchases(purchases);
-        List<Sale> sales = saleRepository.findByEmployeeId(id);
-        deleteSales(sales);
-        stockMovementRepository.deleteAllByEmployeeId(id);
-        employeeRepository.delete(findEmployee(id));
-    }
-
-    private void forceDeleteProduct(Integer id) {
-        productDependencyDeletionService.deleteByProductIds(List.of(id));
-        productRepository.delete(findProduct(id));
-    }
-
-    private void forceDeleteSupplier(Integer id) {
-        List<Purchase> purchases = purchaseRepository.findBySupplierId(id);
-        deletePurchases(purchases);
-        List<Product> products = productRepository.findAllBySupplierId(id);
-        List<Integer> productIds = products.stream().map(Product::getId).toList();
-        productDependencyDeletionService.deleteByProductIds(productIds);
-        productRepository.deleteAll(products);
-        supplierRepository.delete(findSupplier(id));
-    }
-
-    private void deletePurchases(List<Purchase> purchases) {
-        if (purchases.isEmpty()) {
-            return;
-        }
-        List<Integer> purchaseIds = purchases.stream().map(Purchase::getId).toList();
-        purchaseItemRepository.deleteAllByPurchaseIdIn(purchaseIds);
-        purchaseRepository.deleteAll(purchases);
-    }
-
-    private void deleteSales(List<Sale> sales) {
-        if (sales.isEmpty()) {
-            return;
-        }
-        List<Integer> saleIds = sales.stream().map(Sale::getId).toList();
-        salePaymentsRepository.deleteAllBySaleIdIn(saleIds);
-        saleItemRepository.deleteAllBySaleIdIn(saleIds);
-        saleRepository.deleteAll(sales);
     }
 
     private void assertExists(DeletionResource resource, Integer id) {

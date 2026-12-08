@@ -63,10 +63,6 @@ public class CategoryService {
     }
 
     @Transactional
-    public DeletionResultDTO forceDeleteCategory(Integer id) {
-        return deletionService.forceDelete(DeletionResource.CATEGORY, id);
-    }
-
     public DeletionReportDTO getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.CATEGORY, id);
     }

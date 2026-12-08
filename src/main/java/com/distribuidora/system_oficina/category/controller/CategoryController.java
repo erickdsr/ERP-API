@@ -22,7 +22,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 
 @RequiredArgsConstructor
 @RestController
@@ -60,13 +59,6 @@ public class CategoryController {
     @Operation(summary = "Delete a category", description = "Deletes the category identified by the provided ID")
     public ResponseEntity<DeletionResultDTO> deleteCategory(@PathVariable Integer id) {
         return ResponseEntity.ok(categoryService.deleteCategory(id));
-    }
-
-    @DeleteMapping("/{id}/force")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Force delete a category", description = "Deletes the category, its products and product dependencies")
-    public ResponseEntity<DeletionResultDTO> forceDeleteCategory(@PathVariable Integer id) {
-        return ResponseEntity.ok(categoryService.forceDeleteCategory(id));
     }
 
     @GetMapping("/{id}/deletion-report")

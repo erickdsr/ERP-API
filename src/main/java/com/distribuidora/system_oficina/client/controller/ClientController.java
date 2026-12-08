@@ -3,7 +3,6 @@ package com.distribuidora.system_oficina.client.controller;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -77,13 +76,6 @@ public class ClientController {
     @Operation(summary = "Delete a client", description = "Deletes the client identified by the provided ID")
     public ResponseEntity<DeletionResultDTO> deleteClient(@PathVariable Integer id) {
         return ResponseEntity.ok(clientService.deleteClient(id));
-    }
-
-    @DeleteMapping("/{id}/force")
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Force delete a client", description = "Deletes the client and its dependent records")
-    public ResponseEntity<DeletionResultDTO> forceDeleteClient(@PathVariable Integer id) {
-        return ResponseEntity.ok(clientService.forceDeleteClient(id));
     }
 
     @GetMapping("/{id}/deletion-report")

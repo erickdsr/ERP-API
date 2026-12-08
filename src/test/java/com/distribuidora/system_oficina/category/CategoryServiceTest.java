@@ -100,11 +100,4 @@ class CategoryServiceTest {
         verify(deletionService).delete(DeletionResource.CATEGORY, 1);
     }
 
-    @Test
-    @DisplayName("forceDeleteCategory deve delegar para exclusao forcada centralizada")
-    void forceDeleteCategory_deveDelegarParaDeletionService() {
-        categoryService.forceDeleteCategory(1);
-
-        verify(deletionService).forceDelete(DeletionResource.CATEGORY, 1);
-    }
 }
