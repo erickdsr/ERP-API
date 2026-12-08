@@ -2,6 +2,11 @@ package com.distribuidora.system_oficina.deletion;
 
 import com.distribuidora.system_oficina.category.entity.Category;
 import com.distribuidora.system_oficina.category.repository.CategoryRepository;
+import com.distribuidora.system_oficina.deletion.enums.DeletionMode;
+import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
+import com.distribuidora.system_oficina.deletion.exception.DeletionResourceNotFoundException;
+import com.distribuidora.system_oficina.deletion.mapper.DeletionMapper;
+import com.distribuidora.system_oficina.deletion.validator.DeletionValidator;
 import com.distribuidora.system_oficina.client.entity.Client;
 import com.distribuidora.system_oficina.client.repository.ClientRepository;
 import com.distribuidora.system_oficina.employee.entity.Employee;
@@ -24,10 +29,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -45,6 +48,8 @@ public class DeletionService {
     private final StockRepository stockRepository;
     private final StockMovementRepository stockMovementRepository;
     private final SupplierRepository supplierRepository;
+    private final DeletionMapper deletionMapper;
+    private final DeletionValidator deletionValidator;
 
     @Transactional(readOnly = true)
     public DeletionReportDTO report(DeletionResource resource, Integer id) {
@@ -53,8 +58,7 @@ public class DeletionService {
         }
         assertExists(resource, id);
         Map<String, Long> dependencies = dependenciesFor(resource, id);
-        boolean hasDependencies = dependencies.values().stream().anyMatch(count -> count > 0);
-        return new DeletionReportDTO(resource.name(), id.longValue(), hasDependencies, !hasDependencies, dependencies);
+        return deletionMapper.toReport(resource, id.longValue(), dependencies);
     }
 
     @Transactional(readOnly = true)
@@ -62,9 +66,7 @@ public class DeletionService {
         findProduct(id);
         Map<String, Long> dependencies = new LinkedHashMap<>();
         addProductTreeCounts(dependencies, List.of(id));
-        boolean hasDependencies = dependencies.values().stream().anyMatch(count -> count > 0);
-        return new DeletionReportDTO(
-                DeletionResource.PRODUCT.name(), id, hasDependencies, !hasDependencies, dependencies);
+        return deletionMapper.toReport(DeletionResource.PRODUCT, id, dependencies);
     }
 
     @Transactional
@@ -73,51 +75,27 @@ public class DeletionService {
             return deleteProduct(id.longValue());
         }
         DeletionReportDTO report = report(resource, id);
-        if (report.hasDependencies()) {
+        if (!deletionValidator.allowsPhysicalDeletion(report.dependencies())) {
             softDelete(resource, id);
-            return new DeletionResultDTO(
-                    resource.name(),
-                    id.longValue(),
-                    DeletionMode.SOFT_DELETE,
-                    label(resource) + " desativado com sucesso.",
-                    "O historico foi preservado.",
-                    report);
+            return deletionMapper.toResult(resource, id.longValue(), DeletionMode.SOFT_DELETE, report);
         }
 
         deleteRoot(resource, id);
-        return new DeletionResultDTO(
-                resource.name(),
-                id.longValue(),
-                DeletionMode.PHYSICAL_DELETE,
-                label(resource) + " excluido com sucesso.",
-                "Nenhum vinculo historico foi encontrado.",
-                report);
+        return deletionMapper.toResult(resource, id.longValue(), DeletionMode.PHYSICAL_DELETE, report);
     }
 
     @Transactional
     public DeletionResultDTO deleteProduct(Long id) {
         DeletionReportDTO report = reportProduct(id);
-        if (report.hasDependencies()) {
+        if (!deletionValidator.allowsPhysicalDeletion(report.dependencies())) {
             Product product = findProduct(id);
             product.deactivate();
             productRepository.save(product);
-            return new DeletionResultDTO(
-                    DeletionResource.PRODUCT.name(),
-                    id,
-                    DeletionMode.SOFT_DELETE,
-                    label(DeletionResource.PRODUCT) + " desativado com sucesso.",
-                    "O historico foi preservado.",
-                    report);
+            return deletionMapper.toResult(DeletionResource.PRODUCT, id, DeletionMode.SOFT_DELETE, report);
         }
 
         productRepository.delete(findProduct(id));
-        return new DeletionResultDTO(
-                DeletionResource.PRODUCT.name(),
-                id,
-                DeletionMode.PHYSICAL_DELETE,
-                label(DeletionResource.PRODUCT) + " excluido com sucesso.",
-                "Nenhum vinculo historico foi encontrado.",
-                report);
+        return deletionMapper.toResult(DeletionResource.PRODUCT, id, DeletionMode.PHYSICAL_DELETE, report);
     }
 
     private Map<String, Long> dependenciesFor(DeletionResource resource, Integer id) {
@@ -247,41 +225,31 @@ public class DeletionService {
 
     private Category findCategory(Integer id) {
         return categoryRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found with id: " + id));
+                .orElseThrow(() -> new DeletionResourceNotFoundException("Categoria", id));
     }
 
     private Client findClient(Integer id) {
         return clientRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found with id: " + id));
+                .orElseThrow(() -> new DeletionResourceNotFoundException("Cliente", id));
     }
 
     private Employee findEmployee(Integer id) {
         return employeeRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found with id: " + id));
+                .orElseThrow(() -> new DeletionResourceNotFoundException("Funcionário", id));
     }
 
     private Product findProduct(Integer id) {
         return productRepository.findById(id.longValue())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found with id: " + id));
+                .orElseThrow(() -> new DeletionResourceNotFoundException("Produto", id));
     }
 
     private Product findProduct(Long id) {
         return productRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found with id: " + id));
+                .orElseThrow(() -> new DeletionResourceNotFoundException("Produto", id));
     }
 
     private Supplier findSupplier(Integer id) {
         return supplierRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Supplier not found with id: " + id));
-    }
-
-    private String label(DeletionResource resource) {
-        return switch (resource) {
-            case CATEGORY -> "Categoria";
-            case CLIENT -> "Cliente";
-            case EMPLOYEE -> "Funcionario";
-            case PRODUCT -> "Produto";
-            case SUPPLIER -> "Fornecedor";
-        };
+                .orElseThrow(() -> new DeletionResourceNotFoundException("Fornecedor", id));
     }
 }

@@ -6,7 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.distribuidora.system_oficina.deletion.DeletionResource;
+import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
 import com.distribuidora.system_oficina.deletion.DeletionService;
 import com.distribuidora.system_oficina.supplier.dto.SupplierRequestDTO;
 import com.distribuidora.system_oficina.supplier.dto.SupplierResponseDTO;

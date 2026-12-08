@@ -11,7 +11,7 @@ import com.distribuidora.system_oficina.client.dto.ClientDetailsResponseDTO;
 import com.distribuidora.system_oficina.client.entity.Client;
 import com.distribuidora.system_oficina.client.repository.ClientRepository;
 import com.distribuidora.system_oficina.client.service.ClientService;
-import com.distribuidora.system_oficina.deletion.DeletionResource;
+import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
 import com.distribuidora.system_oficina.deletion.DeletionService;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

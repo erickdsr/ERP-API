@@ -11,7 +11,7 @@ import com.distribuidora.system_oficina.client.mapper.ClientMapper;
 import com.distribuidora.system_oficina.client.repository.ClientRepository;
 import com.distribuidora.system_oficina.client.validator.ClientValidator;
 import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
-import com.distribuidora.system_oficina.deletion.DeletionResource;
+import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
 import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
 import com.distribuidora.system_oficina.deletion.DeletionService;
 import java.util.List;

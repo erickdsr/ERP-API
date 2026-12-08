@@ -11,7 +11,7 @@ import com.distribuidora.system_oficina.category.dto.CategoryResponseDTO;
 import com.distribuidora.system_oficina.category.entity.Category;
 import com.distribuidora.system_oficina.category.repository.CategoryRepository;
 import com.distribuidora.system_oficina.category.service.CategoryService;
-import com.distribuidora.system_oficina.deletion.DeletionResource;
+import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
 import com.distribuidora.system_oficina.deletion.DeletionService;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

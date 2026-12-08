@@ -1,7 +1,7 @@
 package com.distribuidora.system_oficina.supplier.service;
 
 import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
-import com.distribuidora.system_oficina.deletion.DeletionResource;
+import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
 import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
 import com.distribuidora.system_oficina.deletion.DeletionService;
 import com.distribuidora.system_oficina.supplier.dto.SupplierRequestDTO;

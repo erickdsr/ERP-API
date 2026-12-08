@@ -1,4 +1,4 @@
-package com.distribuidora.system_oficina.deletion;
+package com.distribuidora.system_oficina.deletion.enums;
 
 public enum DeletionResource {
     CATEGORY,
