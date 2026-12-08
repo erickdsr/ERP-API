@@ -4,12 +4,12 @@ API REST para gestão de distribuidoras e oficinas automotivas. Este repositóri
 
 ## Tecnologias
 
-- Java 21 e Spring Boot 3.5;
-- Spring Web, Security, Data JPA e Bean Validation;
+- Java 21 e Spring Boot;
+- Spring Web, Security, OAuth2 Resource Server, Data JPA e Bean Validation;
 - PostgreSQL 17;
 - JWT e BCrypt;
-- Swagger/OpenAPI;
-- Maven e Docker Compose.
+- Spring Boot Actuator;
+- Swagger/OpenAPI e Maven.
 
 ## Funcionalidades
 
@@ -18,20 +18,20 @@ API REST para gestão de distribuidoras e oficinas automotivas. Este repositóri
 - categorias, produtos e estoque;
 - compras, vendas e formas de pagamento;
 - movimentações e regras de exclusão segura;
-- documentação interativa da API.
+- documentação interativa e endpoint de saúde da API.
 
-Os módulos Java estão organizados por domínio em `backend/src/main/java/com/distribuidora/system_oficina`.
+Os módulos Java estão organizados por domínio em `src/main/java/com/distribuidora/system_oficina`.
 
 ## Configuração local
 
 1. Inicie o PostgreSQL com `docker compose up -d postgres` ou use uma instância PostgreSQL local.
-2. Na pasta `backend`, configure no ambiente do terminal as variáveis de banco e JWT listadas abaixo e execute:
+2. Configure no terminal as variáveis de banco e JWT listadas abaixo e execute na raiz do projeto:
 
    ```powershell
    .\mvnw.cmd spring-boot:run
    ```
 
-A API fica disponível em `http://localhost:8080`. A documentação Swagger fica em `http://localhost:8080/swagger-ui/index.html`.
+A API fica disponível em `http://localhost:8080`. O Swagger fica em `http://localhost:8080/swagger-ui/index.html`, e a saúde da aplicação em `http://localhost:8080/actuator/health`.
 
 ## Executar com Docker Compose
 
@@ -41,7 +41,7 @@ Copie `.env.example` para `.env`, defina valores seguros para `JWT_SECRET` e `AD
 docker compose up --build
 ```
 
-Isso inicia somente a API e o PostgreSQL. O banco usa o volume persistente `postgres_data`.
+Isso inicia a API e o PostgreSQL. O banco usa o volume persistente `postgres_data`.
 
 ## Variáveis de ambiente
 
@@ -62,18 +62,18 @@ Isso inicia somente a API e o PostgreSQL. O banco usa o volume persistente `post
 
 ```text
 .
-├── backend/
-│   ├── database/       # Script SQL de referência
-│   ├── src/main/       # API e configuração Spring
-│   ├── src/test/       # Testes automatizados
-│   ├── Dockerfile
-│   ├── mvnw
-│   └── pom.xml
+├── .github/workflows/CI.yml
+├── .mvn/wrapper/
+├── database/
+├── src/main/       # API e configuração Spring
+├── src/test/       # Testes automatizados
+├── Dockerfile
 ├── docker-compose.yml
-├── .env.example
+├── mvnw
+├── pom.xml
 └── README.md
 ```
 
 ## Testes
 
-Na pasta `backend`, execute `./mvnw test` (Linux/macOS) ou `./mvnw.cmd test` (Windows).
+Execute `./mvnw test` (Linux/macOS) ou `./mvnw.cmd test` (Windows) na raiz do projeto.

@@ -23,7 +23,7 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
 
     container_name: system_oficina-backend

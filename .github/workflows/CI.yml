@@ -28,7 +28,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: backend
+        working-directory: .
 
     steps:
       - name: Baixar código do repositório
@@ -40,18 +40,18 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: pom.xml
 
       - name: Dar permissão ao Maven Wrapper
-        if: ${{ hashFiles('backend/mvnw') != '' }}
+        if: ${{ hashFiles('mvnw') != '' }}
         run: chmod +x mvnw
 
       - name: Executar build e testes com Maven Wrapper
-        if: ${{ hashFiles('backend/mvnw') != '' }}
+        if: ${{ hashFiles('mvnw') != '' }}
         run: ./mvnw --batch-mode clean verify
 
       - name: Executar build e testes com Maven
-        if: ${{ hashFiles('backend/mvnw') == '' }}
+        if: ${{ hashFiles('mvnw') == '' }}
         run: mvn --batch-mode clean verify
 
       - name: Enviar relatórios de testes do backend
@@ -60,7 +60,7 @@ jobs:
         with:
           name: backend-test-reports
           path: |
-            backend/target/surefire-reports
-            backend/target/failsafe-reports
+            target/surefire-reports
+            target/failsafe-reports
           if-no-files-found: ignore
           retention-days: 7
