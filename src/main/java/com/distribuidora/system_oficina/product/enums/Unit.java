@@ -1,4 +1,4 @@
-package com.distribuidora.system_oficina.product.entity;
+package com.distribuidora.system_oficina.product.enums;
 
     public enum Unit {
         UN,

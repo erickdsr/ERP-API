@@ -2,7 +2,7 @@ package com.distribuidora.system_oficina.product.dto;
 
 import java.math.BigDecimal;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.product.entity.Unit;
+import com.distribuidora.system_oficina.product.enums.Unit;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
