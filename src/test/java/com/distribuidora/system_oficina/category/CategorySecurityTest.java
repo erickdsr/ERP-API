@@ -33,7 +33,7 @@ class CategorySecurityTest {
                 .with(user("admin@email.com").roles("ADMIN")))
                 .andExpect(status().isOk());
 
-        verify(categoryService).deleteCategory(1);
+        verify(categoryService).delete(1);
     }
 
     @Test
@@ -49,7 +49,7 @@ class CategorySecurityTest {
                         .with(user("admin@email.com").roles("ADMIN")))
                 .andExpect(status().isOk());
 
-        verify(categoryService).deleteCategory(10);
+        verify(categoryService).delete(10);
     }
 
     @Test

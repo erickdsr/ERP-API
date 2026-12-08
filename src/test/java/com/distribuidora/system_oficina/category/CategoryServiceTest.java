@@ -19,7 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.distribuidora.system_oficina.category.mapper.CategoryMapper;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +32,9 @@ class CategoryServiceTest {
 
     @Mock
     private DeletionService deletionService;
+
+    @Spy
+    private CategoryMapper categoryMapper;
 
     @InjectMocks
     private CategoryService categoryService;
@@ -42,19 +47,15 @@ class CategoryServiceTest {
                 .description("Pecas automotivas")
                 .build();
 
-        Category savedCategory = new Category();
-        savedCategory.setId(1);
-        savedCategory.setName("Pecas");
-        savedCategory.setDescription("Pecas automotivas");
-        savedCategory.setStatus(true);
+        Category savedCategory = new Category(1, "Pecas", "Pecas automotivas", true, null);
 
         when(categoryRepository.save(any(Category.class))).thenReturn(savedCategory);
 
-        CategoryResponseDTO result = categoryService.createCategory(request);
+        CategoryResponseDTO result = categoryService.create(request);
 
-        assertThat(result.getName()).isEqualTo("Pecas");
-        assertThat(result.getDescription()).isEqualTo("Pecas automotivas");
-        assertThat(result.getStatus()).isTrue();
+        assertThat(result.name()).isEqualTo("Pecas");
+        assertThat(result.description()).isEqualTo("Pecas automotivas");
+        assertThat(result.status()).isTrue();
         verify(categoryRepository).save(any(Category.class));
     }
 
@@ -63,17 +64,13 @@ class CategoryServiceTest {
     void getCategoryById_idNaoExistente_deveLancarExcecao() {
         when(categoryRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class, () -> categoryService.getCategoryById(99));
+        assertThrows(ResponseStatusException.class, () -> categoryService.findById(99));
     }
 
     @Test
     @DisplayName("updateCategory com dados validos deve atualizar os campos")
     void updateCategory_dadosValidos_deveAtualizarCampos() {
-        Category existing = new Category();
-        existing.setId(1);
-        existing.setName("Antiga");
-        existing.setDescription("Descricao antiga");
-        existing.setStatus(true);
+        Category existing = new Category(1, "Antiga", "Descricao antiga", true, null);
 
         CategoryRequestDTO request = CategoryRequestDTO.builder()
                 .name("Nova")
@@ -84,18 +81,18 @@ class CategoryServiceTest {
         when(categoryRepository.findById(1)).thenReturn(Optional.of(existing));
         when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        CategoryResponseDTO result = categoryService.updateCategory(1, request);
+        CategoryResponseDTO result = categoryService.update(1, request);
 
-        assertThat(result.getName()).isEqualTo("Nova");
-        assertThat(result.getDescription()).isEqualTo("Descricao nova");
-        assertThat(result.getStatus()).isFalse();
+        assertThat(result.name()).isEqualTo("Nova");
+        assertThat(result.description()).isEqualTo("Descricao nova");
+        assertThat(result.status()).isFalse();
         verify(categoryRepository).save(any(Category.class));
     }
 
     @Test
     @DisplayName("deleteCategory deve delegar para o gerenciador de exclusao")
     void deleteCategory_deveDelegarParaDeletionService() {
-        categoryService.deleteCategory(1);
+        categoryService.delete(1);
 
         verify(deletionService).delete(DeletionResource.CATEGORY, 1);
     }
