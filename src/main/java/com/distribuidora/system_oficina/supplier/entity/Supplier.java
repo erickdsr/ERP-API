@@ -3,25 +3,31 @@ package com.distribuidora.system_oficina.supplier.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import java.sql.Timestamp;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import static jakarta.persistence.GenerationType.IDENTITY;
 
-@AllArgsConstructor
-@NoArgsConstructor
-@Data
 @Entity
+@AllArgsConstructor
+@Getter
+@Setter
+@EqualsAndHashCode(of = "id")
+@ToString(of = "id")
+@NoArgsConstructor
 @Table(name = "suppliers")
 public class Supplier {
-    
+
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = IDENTITY)
     private Integer id;
 
     @Column(name = "name", nullable = false, length = 150)
@@ -43,7 +49,7 @@ public class Supplier {
     private String contactName;
 
     @Column(name = "email", length = 254)
-    private String email;   
+    private String email;
 
     @Column(name = "phone", length = 20)
     private String phone;
@@ -76,11 +82,10 @@ public class Supplier {
     private Boolean status = true;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false)
-    private Timestamp createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    private Timestamp updatedAt;
-
+    private Instant updatedAt;
 }

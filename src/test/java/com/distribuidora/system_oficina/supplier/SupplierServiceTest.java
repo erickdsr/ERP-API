@@ -19,7 +19,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.distribuidora.system_oficina.supplier.mapper.SupplierMapper;
+import com.distribuidora.system_oficina.supplier.validator.SupplierValidator;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +33,12 @@ class SupplierServiceTest {
 
     @Mock
     private DeletionService deletionService;
+
+    @Spy
+    private SupplierMapper supplierMapper;
+
+    @Mock
+    private SupplierValidator supplierValidator;
 
     @InjectMocks
     private SupplierService supplierService;
@@ -58,11 +67,11 @@ class SupplierServiceTest {
 
         when(supplierRepository.save(any(Supplier.class))).thenReturn(savedSupplier);
 
-        SupplierResponseDTO result = supplierService.createSupplier(request);
+        SupplierResponseDTO result = supplierService.create(request);
 
-        assertThat(result.getName()).isEqualTo("Bosch Brasil");
-        assertThat(result.getCnpj()).isEqualTo("12345678000199");
-        assertThat(result.getContactName()).isEqualTo("Carlos Mendes");
+        assertThat(result.name()).isEqualTo("Bosch Brasil");
+        assertThat(result.cnpj()).isEqualTo("12345678000199");
+        assertThat(result.contactName()).isEqualTo("Carlos Mendes");
         verify(supplierRepository).save(any(Supplier.class));
     }
 
@@ -71,7 +80,7 @@ class SupplierServiceTest {
     void getSupplierById_idNaoExistente_deveLancarExcecao() {
         when(supplierRepository.findById(99)).thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class, () -> supplierService.getSupplierById(99));
+        assertThrows(ResponseStatusException.class, () -> supplierService.findById(99));
     }
 
     @Test
@@ -100,21 +109,21 @@ class SupplierServiceTest {
         when(supplierRepository.findById(1)).thenReturn(Optional.of(existing));
         when(supplierRepository.save(any(Supplier.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        SupplierResponseDTO result = supplierService.updateSupplier(1, request);
+        SupplierResponseDTO result = supplierService.update(1, request);
 
-        assertThat(result.getName()).isEqualTo("Novo");
-        assertThat(result.getCnpj()).isEqualTo("22222222222222");
-        assertThat(result.getPhone()).isEqualTo("11999999999");
-        assertThat(result.getZipCode()).isEqualTo("09090000");
-        assertThat(result.getState()).isEqualTo("SP");
-        assertThat(result.getStatus()).isFalse();
+        assertThat(result.name()).isEqualTo("Novo");
+        assertThat(result.cnpj()).isEqualTo("22222222222222");
+        assertThat(result.phone()).isEqualTo("11999999999");
+        assertThat(result.zipCode()).isEqualTo("09090000");
+        assertThat(result.state()).isEqualTo("SP");
+        assertThat(result.status()).isFalse();
         verify(supplierRepository).save(any(Supplier.class));
     }
 
     @Test
     @DisplayName("deleteSupplier deve delegar para o gerenciador de exclusao")
     void deleteSupplier_deveDelegarParaDeletionService() {
-        supplierService.deleteSupplier(1);
+        supplierService.delete(1);
 
         verify(deletionService).delete(DeletionResource.SUPPLIER, 1);
     }
