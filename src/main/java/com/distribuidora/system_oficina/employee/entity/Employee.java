@@ -1,30 +1,37 @@
 package com.distribuidora.system_oficina.employee.entity;
 
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import com.distribuidora.system_oficina.role.entity.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import com.distribuidora.system_oficina.role.entity.Role;
-import jakarta.persistence.Id;
-import java.sql.Timestamp;
+import lombok.Setter;
+import lombok.ToString;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+import static jakarta.persistence.FetchType.LAZY;
+import static jakarta.persistence.GenerationType.IDENTITY;
 
 @Entity
-@Data
 @AllArgsConstructor
+@Getter
+@Setter
+@EqualsAndHashCode(of = "id")
+@ToString(of = "id")
 @NoArgsConstructor
 @Table(name = "employees")
 public class Employee {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = IDENTITY)
     private Integer id;
 
     @Column(name = "name", nullable = false, length = 150)
@@ -37,12 +44,12 @@ public class Employee {
     private String email;
 
     @Column(name = "password", nullable = false, length = 254)
-    private String password;     
+    private String password;
 
-    @Column(name = "phone", nullable = true, length = 20)
+    @Column(name = "phone", length = 20)
     private String phone;
-    
-    @ManyToOne
+
+    @ManyToOne(fetch = LAZY, optional = false)
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
 
@@ -50,10 +57,10 @@ public class Employee {
     private Boolean status = true;
 
     @CreationTimestamp
-    @Column(name = "created_at", nullable = false)
-    private Timestamp createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
-    private Timestamp updatedAt;
+    private Instant updatedAt;
 }

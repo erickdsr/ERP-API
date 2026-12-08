@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,6 +26,8 @@ import com.distribuidora.system_oficina.employee.dto.EmployeeResponseDTO;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.employee.service.EmployeeService;
+import com.distribuidora.system_oficina.employee.mapper.EmployeeMapper;
+import com.distribuidora.system_oficina.employee.validator.EmployeeValidator;
 import com.distribuidora.system_oficina.deletion.DeletionService;
 import com.distribuidora.system_oficina.role.entity.Role;
 import com.distribuidora.system_oficina.role.repository.RoleRepository;
@@ -43,6 +46,13 @@ class EmplyeeServiceTest {
 
     @Mock
     private DeletionService deletionService;
+
+    @Spy
+    private EmployeeMapper employeeMapper;
+
+    @Spy
+    @InjectMocks
+    private EmployeeValidator employeeValidator;
 
     @InjectMocks
     private EmployeeService employeeService;
@@ -69,11 +79,11 @@ class EmplyeeServiceTest {
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        EmployeeResponseDTO result = employeeService.createEmployee(request);
+        EmployeeResponseDTO result = employeeService.create(request);
 
         // Assert
-        assertThat(result.getRoleName()).isEqualTo("ADMIN");
-        assertThat(result.getName()).isEqualTo("João");
+        assertThat(result.roleName()).isEqualTo("ADMIN");
+        assertThat(result.name()).isEqualTo("João");
         verify(employeeRepository).save(any(Employee.class));
     }
 
@@ -90,7 +100,7 @@ class EmplyeeServiceTest {
         when(roleRepository.findAll()).thenReturn(List.of());
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> employeeService.createEmployee(request));
+        assertThrows(RuntimeException.class, () -> employeeService.create(request));
         verify(employeeRepository, never()).save(any(Employee.class));
     }
 
@@ -101,7 +111,7 @@ class EmplyeeServiceTest {
         when(employeeRepository.findById(99)).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(ResponseStatusException.class, () -> employeeService.getEmployeeById(99));
+        assertThrows(ResponseStatusException.class, () -> employeeService.findById(99));
     }
 
     @Test
@@ -136,13 +146,13 @@ class EmplyeeServiceTest {
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        EmployeeResponseDTO result = employeeService.updateEmployee(1, request);
+        EmployeeResponseDTO result = employeeService.update(1, request);
 
         // Assert
-        assertThat(result.getName()).isEqualTo("Novo");
-        assertThat(result.getEmail()).isEqualTo("novo@email.com");
-        assertThat(result.getRoleName()).isEqualTo("ADMIN");
-        assertThat(result.getStatus()).isFalse();
+        assertThat(result.name()).isEqualTo("Novo");
+        assertThat(result.email()).isEqualTo("novo@email.com");
+        assertThat(result.roleName()).isEqualTo("ADMIN");
+        assertThat(result.status()).isFalse();
     }
 
     @Test
@@ -175,9 +185,9 @@ class EmplyeeServiceTest {
         when(roleRepository.findAll()).thenReturn(List.of(role));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        EmployeeResponseDTO result = employeeService.updateEmployee(1, request);
+        EmployeeResponseDTO result = employeeService.update(1, request);
 
-        assertThat(result.getName()).isEqualTo("Novo");
+        assertThat(result.name()).isEqualTo("Novo");
         assertThat(existing.getPassword()).isEqualTo("old-password");
         verify(passwordEncoder, never()).encode(any());
     }
@@ -205,7 +215,7 @@ class EmplyeeServiceTest {
         when(roleRepository.findAll()).thenReturn(List.of(adminRole));
         when(employeeRepository.countByRoleAndStatus(adminRole, true)).thenReturn(1L);
 
-        assertThrows(ResponseStatusException.class, () -> employeeService.updateEmployee(1, request));
+        assertThrows(ResponseStatusException.class, () -> employeeService.update(1, request));
         verify(employeeRepository, never()).save(any(Employee.class));
     }
 }
