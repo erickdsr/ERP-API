@@ -66,7 +66,7 @@ public class PurchaseService {
 
     @Transactional(readOnly = true)
     public List<PurchaseResponseDTO> list(boolean includeInactive) {
-        return (includeInactive ? purchaseRepository.findAll() : purchaseRepository.findActivePurchases()).stream()
+        return (includeInactive ? purchaseRepository.findAll() : purchaseRepository.findActive()).stream()
                 .map(purchaseMapper::toResponse)
                 .toList();
     }

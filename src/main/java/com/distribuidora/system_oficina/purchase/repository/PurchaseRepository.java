@@ -10,7 +10,7 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Integer> {
     List<Purchase> findBySupplierId(Integer supplierId);
 
     @Query("select purchase from Purchase purchase where purchase.active = true or purchase.active is null")
-    List<Purchase> findActivePurchases();
+    List<Purchase> findActive();
 
     long countByEmployeeId(Integer employeeId);
 }
