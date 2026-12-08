@@ -27,7 +27,7 @@ import com.distribuidora.system_oficina.sale.entity.SaleItem;
 import com.distribuidora.system_oficina.sale.entity.SalePayments;
 import com.distribuidora.system_oficina.sale.entity.SaleStatus;
 import com.distribuidora.system_oficina.sale.repository.SaleRepository;
-import com.distribuidora.system_oficina.stock.entity.StockMovementType;
+import com.distribuidora.system_oficina.stock.enums.StockMovementType;
 import com.distribuidora.system_oficina.stock.service.StockService;
 
 import lombok.RequiredArgsConstructor;

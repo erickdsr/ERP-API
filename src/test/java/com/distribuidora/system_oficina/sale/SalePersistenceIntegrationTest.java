@@ -33,7 +33,7 @@ import com.distribuidora.system_oficina.sale.entity.SaleStatus;
 import com.distribuidora.system_oficina.sale.repository.SaleRepository;
 import com.distribuidora.system_oficina.sale.service.SaleService;
 import com.distribuidora.system_oficina.stock.entity.Stock;
-import com.distribuidora.system_oficina.stock.entity.StockMovementType;
+import com.distribuidora.system_oficina.stock.enums.StockMovementType;
 import com.distribuidora.system_oficina.stock.repository.StockMovementRepository;
 import com.distribuidora.system_oficina.stock.repository.StockRepository;
 

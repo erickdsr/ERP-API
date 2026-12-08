@@ -1,43 +1,51 @@
 package com.distribuidora.system_oficina.stock.entity;
 
-import java.sql.Timestamp;
-import org.hibernate.annotations.CreationTimestamp;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
+import com.distribuidora.system_oficina.stock.enums.StockMovementType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+import org.hibernate.annotations.CreationTimestamp;
+import static jakarta.persistence.EnumType.STRING;
+import static jakarta.persistence.FetchType.LAZY;
+import static jakarta.persistence.GenerationType.IDENTITY;
 
-@AllArgsConstructor
-@NoArgsConstructor
-@Data
 @Entity
+@AllArgsConstructor
+@Getter
+@Setter
+@EqualsAndHashCode(of = "id")
+@ToString(of = "id")
+@NoArgsConstructor
 @Table(name = "stock_movements")
 public class StockMovement {
-    
+
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = IDENTITY)
     private Integer id;
-    
-    @ManyToOne
+
+    @ManyToOne(fetch = LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
-    
-    @ManyToOne
+
+    @ManyToOne(fetch = LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
-    @Enumerated(EnumType.STRING)
+    @Enumerated(STRING)
     @Column(name = "type", nullable = false, length = 20)
     private StockMovementType type;
 
@@ -52,8 +60,8 @@ public class StockMovement {
 
     @Column(name = "current_balance")
     private Integer currentBalance;
-    
+
     @CreationTimestamp
-    @Column(name = "created_at")
-    private Timestamp createdAt;
+    @Column(name = "created_at", updatable = false)
+    private Instant createdAt;
 }

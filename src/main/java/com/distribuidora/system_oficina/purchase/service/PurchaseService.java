@@ -24,7 +24,7 @@ import com.distribuidora.system_oficina.purchase.mapper.PurchaseMapper;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseItemRepository;
 import com.distribuidora.system_oficina.purchase.repository.PurchaseRepository;
 import com.distribuidora.system_oficina.purchase.validator.PurchaseValidator;
-import com.distribuidora.system_oficina.stock.entity.StockMovementType;
+import com.distribuidora.system_oficina.stock.enums.StockMovementType;
 import com.distribuidora.system_oficina.stock.repository.StockMovementRepository;
 import com.distribuidora.system_oficina.stock.service.StockService;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;

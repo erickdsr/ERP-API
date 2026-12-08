@@ -1,25 +1,25 @@
 package com.distribuidora.system_oficina.stock.service;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
+import com.distribuidora.system_oficina.product.exception.ProductNotFoundException;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
 import com.distribuidora.system_oficina.stock.dto.StockMovementDTO;
 import com.distribuidora.system_oficina.stock.dto.StockRequestDTO;
 import com.distribuidora.system_oficina.stock.dto.StockResponseDTO;
 import com.distribuidora.system_oficina.stock.entity.Stock;
 import com.distribuidora.system_oficina.stock.entity.StockMovement;
-import com.distribuidora.system_oficina.stock.entity.StockMovementType;
+import com.distribuidora.system_oficina.stock.enums.StockMovementType;
+import com.distribuidora.system_oficina.stock.exception.StockForProductNotFoundException;
+import com.distribuidora.system_oficina.stock.exception.StockNotFoundException;
+import com.distribuidora.system_oficina.stock.mapper.StockMapper;
 import com.distribuidora.system_oficina.stock.repository.StockMovementRepository;
 import com.distribuidora.system_oficina.stock.repository.StockRepository;
-
+import com.distribuidora.system_oficina.stock.validator.StockValidator;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -28,102 +28,80 @@ public class StockService {
     private final StockRepository stockRepository;
     private final StockMovementRepository stockMovementRepository;
     private final ProductRepository productRepository;
+    private final StockMapper stockMapper;
+    private final StockValidator stockValidator;
 
-    private Stock toEntity(StockRequestDTO dto) {
-        Stock entity = new Stock();
-        updateEntityFromDto(entity, dto);
-        return entity;
+    @Transactional
+    public StockResponseDTO create(StockRequestDTO dto) {
+        Product product = findProduct(dto.productId());
+        return stockMapper.toResponse(stockRepository.save(stockMapper.toEntity(dto, product)));
     }
 
-    private void updateEntityFromDto(Stock entity, StockRequestDTO dto) {
-        Product product = productRepository.findById(dto.getProductId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Product not found with id: " + dto.getProductId()));
-        entity.setProduct(product);
-        entity.setQuantity(dto.getQuantity());
-        entity.setMinQuantity(dto.getMinQuantity());
-        entity.setLocation(dto.getLocation());
+    @Transactional(readOnly = true)
+    public List<StockResponseDTO> list() {
+        return stockRepository.findAll().stream().map(stockMapper::toResponse).toList();
     }
 
-    private StockResponseDTO toResponseDTO(Stock entity) {
-        return StockResponseDTO.fromEntity(entity);
+    @Transactional(readOnly = true)
+    public StockResponseDTO findById(Integer id) {
+        return stockMapper.toResponse(findStock(id));
     }
 
-    private StockMovementDTO toMovementDTO(StockMovement entity) {
-        return StockMovementDTO.fromEntity(entity);
+    @Transactional(readOnly = true)
+    public List<StockResponseDTO> listLow() {
+        return stockRepository.findLowStock().stream().map(stockMapper::toResponse).toList();
     }
 
-    public StockResponseDTO createStock(StockRequestDTO dto) {
-        return toResponseDTO(stockRepository.save(toEntity(dto)));
+    @Transactional
+    public StockResponseDTO update(Integer id, StockRequestDTO dto) {
+        Stock existing = findStock(id);
+        Product product = findProduct(dto.productId());
+        Stock updated = stockMapper.updatedEntity(existing, dto, product);
+        return stockMapper.toResponse(stockRepository.save(updated));
     }
 
-    public List<StockResponseDTO> listStock() {
-        return stockRepository.findAll().stream()
-                .map(this::toResponseDTO)
-                .collect(Collectors.toList());
+    @Transactional(readOnly = true)
+    public List<StockMovementDTO> listMovements() {
+        return stockMovementRepository.findAll().stream().map(stockMapper::toMovementResponse).toList();
     }
 
-    public StockResponseDTO getStockById(Integer id) {
-        return toResponseDTO(stockRepository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Stock not found with id: " + id)));
-    }
-
-    public List<StockResponseDTO> listLowStock() {
-        return stockRepository.findAll().stream()
-                .filter(stock -> stock.getQuantity() < stock.getMinQuantity())
-                .map(this::toResponseDTO)
-                .collect(Collectors.toList());
-    }
-
-    public StockResponseDTO updateStock(Integer id, StockRequestDTO dto) {
-        Stock entity = stockRepository.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Stock not found with id: " + id));
-        updateEntityFromDto(entity, dto);
-        return toResponseDTO(stockRepository.save(entity));
-    }
-
-    public List<StockMovementDTO> listMovementStock() {
-        return stockMovementRepository.findAll().stream()
-                .map(this::toMovementDTO)
-                .collect(Collectors.toList());
-    }
-
-    public List<StockMovementDTO> listMovementProduct(Long productId) {
+    @Transactional(readOnly = true)
+    public List<StockMovementDTO> listMovementsByProduct(Long productId) {
         return stockMovementRepository.findByProductId(productId).stream()
-                .map(this::toMovementDTO)
-                .collect(Collectors.toList());
+                .map(stockMapper::toMovementResponse)
+                .toList();
     }
 
-    public void registerMovement(Product product, Employee employee, StockMovementType type, Integer quantity, String reason) {
+    @Transactional
+    public void registerMovement(
+            Product product,
+            Employee employee,
+            StockMovementType type,
+            Integer quantity,
+            String reason) {
         Stock stock = stockRepository.findByProduct(product)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Stock not found for product id: " + product.getId()));
+                .orElseThrow(() -> new StockForProductNotFoundException(product.getId()));
+        stockValidator.validateMovement(stock, type, quantity);
 
         int previousBalance = stock.getQuantity();
-
-        if (type == StockMovementType.ENTRADA) {
-            stock.setQuantity(stock.getQuantity() + quantity);
-        } else if (type == StockMovementType.SAIDA) {
-            if (quantity > stock.getQuantity()) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Insufficient stock for product id: " + product.getId());
-            }
-            stock.setQuantity(stock.getQuantity() - quantity);
-        } else if (type == StockMovementType.AJUSTE) {
-            stock.setQuantity(quantity);
+        switch (type) {
+            case ENTRADA -> stock.setQuantity(previousBalance + quantity);
+            case SAIDA -> stock.setQuantity(previousBalance - quantity);
+            case AJUSTE -> stock.setQuantity(quantity);
         }
 
         int currentBalance = stock.getQuantity();
         stockRepository.save(stock);
-
-        StockMovement movement = new StockMovement();
-        movement.setProduct(product);
-        movement.setEmployee(employee);
-        movement.setType(type);
-        movement.setQuantity(quantity);
-        movement.setReason(reason);
-        movement.setPreviousBalance(previousBalance);
-        movement.setCurrentBalance(currentBalance);
+        StockMovement movement = stockMapper.toMovementEntity(
+                product, employee, type, quantity, reason, previousBalance, currentBalance);
         stockMovementRepository.save(movement);
+    }
+
+    private Stock findStock(Integer id) {
+        return stockRepository.findById(id).orElseThrow(() -> new StockNotFoundException(id));
+    }
+
+    private Product findProduct(Long id) {
+        return productRepository.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
     }
 }

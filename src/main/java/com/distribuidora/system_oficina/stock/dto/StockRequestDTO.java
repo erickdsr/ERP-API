@@ -5,33 +5,26 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Builder
-public class StockRequestDTO {
-    
-    @NotNull(message = "O produto é obrigatório")
-    @Positive
-    @Schema(description = "id do product", example = "1")
-    private Long productId;
-    
-    @NotNull
-    @PositiveOrZero
-    @Schema(description = "quantitade do product", example = "14")
-    private Integer quantity;
-    
-    @NotNull
-    @PositiveOrZero
-    @Builder.Default
-    @Schema(description = "quantidade minima do product", example = "5")
-    private Integer minQuantity = 5;
+public record StockRequestDTO(
+        @NotNull(message = "O produto é obrigatório")
+        @Positive
+        @Schema(description = "ID do produto", example = "1")
+        Long productId,
 
-    @Size(max = 50)
-    private String location;
+        @NotNull
+        @PositiveOrZero
+        @Schema(description = "Quantidade em estoque", example = "14")
+        Integer quantity,
+
+        @NotNull
+        @PositiveOrZero
+        @Schema(description = "Quantidade mínima", example = "5")
+        Integer minQuantity,
+
+        @Size(max = 50)
+        @Schema(description = "Localização no estoque")
+        String location) {
 }

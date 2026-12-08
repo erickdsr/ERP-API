@@ -27,10 +27,12 @@ import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
 import com.distribuidora.system_oficina.stock.entity.Stock;
 import com.distribuidora.system_oficina.stock.entity.StockMovement;
-import com.distribuidora.system_oficina.stock.entity.StockMovementType;
+import com.distribuidora.system_oficina.stock.enums.StockMovementType;
+import com.distribuidora.system_oficina.stock.mapper.StockMapper;
 import com.distribuidora.system_oficina.stock.repository.StockMovementRepository;
 import com.distribuidora.system_oficina.stock.repository.StockRepository;
 import com.distribuidora.system_oficina.stock.service.StockService;
+import com.distribuidora.system_oficina.stock.validator.StockValidator;
 
 @ExtendWith(MockitoExtension.class)
 class StockServiceTest {
@@ -43,6 +45,12 @@ class StockServiceTest {
 
     @Mock
     private ProductRepository productRepository;
+
+    @org.mockito.Spy
+    private StockMapper stockMapper = new StockMapper();
+
+    @org.mockito.Spy
+    private StockValidator stockValidator = new StockValidator();
 
     @InjectMocks
     private StockService stockService;
@@ -162,20 +170,14 @@ class StockServiceTest {
         regularProduct.setId(11);
         regularStock.setProduct(regularProduct);
 
-        when(stockRepository.findAll()).thenReturn(List.of(lowStock, regularStock));
+        when(stockRepository.findLowStock()).thenReturn(List.of(lowStock));
 
         // Act
-        List<Stock> result = stockService.listLowStock().stream().map(dto -> {
-            Stock stock = new Stock();
-            stock.setQuantity(dto.getQuantity());
-            stock.setMinQuantity(dto.getMinQuantity());
-            stock.setProduct(new Product());
-            return stock;
-        }).toList();
+        var result = stockService.listLow();
 
         // Assert
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).getQuantity()).isEqualTo(2);
+        assertThat(result.get(0).quantity()).isEqualTo(2);
     }
 
     @Test
@@ -186,10 +188,10 @@ class StockServiceTest {
         stock.setQuantity(7);
         stock.setMinQuantity(5);
 
-        when(stockRepository.findAll()).thenReturn(List.of(stock));
+        when(stockRepository.findLowStock()).thenReturn(List.of());
 
         // Act
-        List<?> result = stockService.listLowStock();
+        List<?> result = stockService.listLow();
 
         // Assert
         assertThat(result).isEmpty();
