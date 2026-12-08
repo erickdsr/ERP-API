@@ -19,7 +19,6 @@ public record StockRequestDTO(
         @Schema(description = "Quantidade em estoque", example = "14")
         Integer quantity,
 
-        @NotNull
         @PositiveOrZero
         @Schema(description = "Quantidade mínima", example = "5")
         Integer minQuantity,
