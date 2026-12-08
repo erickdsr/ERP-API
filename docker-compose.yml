@@ -38,6 +38,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       ADMIN_NAME: ${ADMIN_NAME:-Administrador}
       ADMIN_PHONE: ${ADMIN_PHONE:-11999999999}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173}
 
     ports:
       - "8080:8080"
@@ -48,25 +49,6 @@ services:
 
     networks:
       - system_oficina-network
-
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-
-    container_name: system_oficina-frontend
-
-    ports:
-      - "3000:80"
-
-    depends_on:
-      - backend
-
-    networks:
-      - system_oficina-network
-
-
 volumes:
   postgres_data:
 

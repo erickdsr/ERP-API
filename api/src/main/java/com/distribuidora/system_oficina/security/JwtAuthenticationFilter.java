@@ -12,8 +12,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtException;
+import org.springframework.security.oauth2.jwt.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,13 +54,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             userEmail = jwtService.extractUsername(jwt);
-        } catch (ExpiredJwtException exception) {
-            SecurityContextHolder.clearContext();
-            writeUnauthorized(response, "TOKEN_EXPIRED", "O token de acesso expirou.");
-            return;
         } catch (JwtException | IllegalArgumentException exception) {
             SecurityContextHolder.clearContext();
-            writeUnauthorized(response, "INVALID_TOKEN", "Token invalido.");
+            boolean expired = exception.getMessage() != null
+                    && exception.getMessage().toLowerCase().contains("expired");
+            if (expired) {
+                writeUnauthorized(response, "TOKEN_EXPIRED", "O token de acesso expirou.");
+            } else {
+                writeUnauthorized(response, "INVALID_TOKEN", "Token invalido.");
+            }
             return;
         }
 
