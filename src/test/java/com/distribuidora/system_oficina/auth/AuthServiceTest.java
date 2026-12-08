@@ -60,7 +60,7 @@ class AuthServiceTest {
         employee.setName("Funcionário");
         employee.setEmail("funcionario@email.com");
         employee.setPassword("encoded-password");
-        Role role = new Role();
+        Role role = new Role(null, null, null, null);
         role.setName("ADMIN");
         employee.setRole(role);
 

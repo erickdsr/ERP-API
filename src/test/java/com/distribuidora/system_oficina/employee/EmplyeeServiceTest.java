@@ -51,7 +51,7 @@ class EmplyeeServiceTest {
     @DisplayName("createEmployee com dados válidos deve criar o employee com a role correta")
     void createEmployee_dadosValidos_deveCriarEmployeeComRoleCorreta() {
         // Arrange
-        Role role = new Role();
+        Role role = new Role(null, null, null, null);
         role.setName("ADMIN");
 
         EmployeeRequestDTO request = EmployeeRequestDTO.builder()
@@ -117,7 +117,7 @@ class EmplyeeServiceTest {
         existing.setPhone("11111111111");
         existing.setStatus(true);
 
-        Role role = new Role();
+        Role role = new Role(null, null, null, null);
         role.setName("ADMIN");
 
         EmployeeRequestDTO request = EmployeeRequestDTO.builder()
@@ -157,7 +157,7 @@ class EmplyeeServiceTest {
         existing.setPhone("11111111111");
         existing.setStatus(true);
 
-        Role role = new Role();
+        Role role = new Role(null, null, null, null);
         role.setName("SALESPERSON");
         existing.setRole(role);
 
@@ -185,7 +185,7 @@ class EmplyeeServiceTest {
     @Test
     @DisplayName("updateEmployee nao deve desativar o ultimo administrador ativo")
     void updateEmployee_ultimoAdminAtivo_deveBloquearDesativacao() {
-        Role adminRole = new Role();
+        Role adminRole = new Role(null, null, null, null);
         adminRole.setName("ADMIN");
 
         Employee existing = new Employee();

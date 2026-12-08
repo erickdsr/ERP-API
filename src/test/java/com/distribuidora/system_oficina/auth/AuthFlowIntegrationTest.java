@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.sql.Timestamp;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,10 +56,9 @@ class AuthFlowIntegrationTest {
         employeeRepository.deleteAll();
         roleRepository.deleteAll();
 
-        Role adminRole = new Role();
+        Role adminRole = new Role(null, null, null, null);
         adminRole.setName(RoleNameNormalizer.ADMIN);
         adminRole.setDescription("Administrador");
-        adminRole.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         adminRole = roleRepository.save(adminRole);
 
         Employee admin = new Employee();

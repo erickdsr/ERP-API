@@ -1,6 +1,5 @@
 package com.distribuidora.system_oficina;
 
-import java.sql.Timestamp;
 import java.util.Optional;
 
 import org.springframework.boot.CommandLineRunner;
@@ -75,10 +74,7 @@ public class SystemOficinaApplication {
 			return roleRepository.save(role);
 		}
 
-		Role newRole = new Role();
-		newRole.setName(normalizedName);
-		newRole.setDescription(description);
-		newRole.setCreatedAt(new Timestamp(System.currentTimeMillis()));
+		Role newRole = new Role(null, normalizedName, description, null);
 		return roleRepository.save(newRole);
 	}
 

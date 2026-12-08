@@ -3,7 +3,6 @@ package com.distribuidora.system_oficina.sale;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -122,10 +121,9 @@ class SalePersistenceIntegrationTest {
     }
 
     private TestData createTestData() {
-        Role role = new Role();
+        Role role = new Role(null, null, null, null);
         role.setName("SALESPERSON");
         role.setDescription("Vendedor");
-        role.setCreatedAt(new Timestamp(System.currentTimeMillis()));
         role = roleRepository.save(role);
 
         Employee employee = new Employee();
