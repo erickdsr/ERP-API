@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -24,6 +25,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import com.distribuidora.system_oficina.auth.dto.LoginRequestDTO;
 import com.distribuidora.system_oficina.auth.dto.LoginResponseDTO;
+import com.distribuidora.system_oficina.auth.exception.AuthenticatedEmployeeNotFoundException;
+import com.distribuidora.system_oficina.auth.mapper.AuthMapper;
 import com.distribuidora.system_oficina.auth.service.AuthService;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
@@ -41,6 +44,9 @@ class AuthServiceTest {
 
     @Mock
     private EmployeeRepository employeeRepository;
+
+    @Spy
+    private AuthMapper authMapper = new AuthMapper();
 
     @InjectMocks
     private AuthService authService;
@@ -72,10 +78,10 @@ class AuthServiceTest {
         LoginResponseDTO response = authService.authenticate(request);
 
         // Assert
-        assertThat(response.getAccessToken()).isEqualTo("jwt-token");
-        assertThat(response.getTokenType()).isEqualTo("Bearer");
-        assertThat(response.getRole()).isEqualTo("ROLE_ADMIN");
-        assertThat(response.getName()).isEqualTo("Funcionário");
+        assertThat(response.accessToken()).isEqualTo("jwt-token");
+        assertThat(response.tokenType()).isEqualTo("Bearer");
+        assertThat(response.role()).isEqualTo("ROLE_ADMIN");
+        assertThat(response.name()).isEqualTo("Funcionário");
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
     }
 
@@ -94,7 +100,7 @@ class AuthServiceTest {
         when(employeeRepository.findByEmail("inexistente@email.com")).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThrows(IllegalArgumentException.class, () -> authService.authenticate(request));
+        assertThrows(AuthenticatedEmployeeNotFoundException.class, () -> authService.authenticate(request));
         verify(employeeRepository).findByEmail("inexistente@email.com");
     }
 
