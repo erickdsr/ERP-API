@@ -34,9 +34,11 @@ import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
 import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
 import com.distribuidora.system_oficina.sale.entity.Sale;
 import com.distribuidora.system_oficina.sale.entity.SaleItem;
-import com.distribuidora.system_oficina.sale.entity.SaleStatus;
+import com.distribuidora.system_oficina.sale.enums.SaleStatus;
+import com.distribuidora.system_oficina.sale.mapper.SaleMapper;
 import com.distribuidora.system_oficina.sale.repository.SaleRepository;
 import com.distribuidora.system_oficina.sale.service.SaleService;
+import com.distribuidora.system_oficina.sale.validator.SaleValidator;
 import com.distribuidora.system_oficina.stock.service.StockService;
 
 @ExtendWith(MockitoExtension.class)
@@ -59,6 +61,12 @@ class SaleServiceTest {
 
     @Mock
     private StockService stockService;
+
+    @org.mockito.Spy
+    private SaleMapper saleMapper = new SaleMapper();
+
+    @org.mockito.Spy
+    private SaleValidator saleValidator = new SaleValidator();
 
     @InjectMocks
     private SaleService saleService;
@@ -101,14 +109,14 @@ class SaleServiceTest {
                 .build();
 
         // Act
-        SaleResponseDTO result = saleService.createSale(request);
+        SaleResponseDTO result = saleService.create(request);
 
         // Assert
         assertThat(result).isNotNull();
-        assertThat(result.getStatus()).isEqualTo(SaleStatus.PENDENTE);
-        assertThat(result.getTotal()).isEqualByComparingTo("18.00");
-        assertThat(result.getItems()).hasSize(1);
-        assertThat(result.getPayments()).hasSize(1);
+        assertThat(result.status()).isEqualTo(SaleStatus.PENDENTE);
+        assertThat(result.total()).isEqualByComparingTo("18.00");
+        assertThat(result.items()).hasSize(1);
+        assertThat(result.payments()).hasSize(1);
         verify(saleRepository).save(any(Sale.class));
     }
 
@@ -149,10 +157,10 @@ class SaleServiceTest {
                 .build();
 
         // Act
-        SaleResponseDTO result = saleService.createSale(request);
+        SaleResponseDTO result = saleService.create(request);
 
         // Assert
-        assertThat(result.getTotal()).isEqualByComparingTo("27.00");
+        assertThat(result.total()).isEqualByComparingTo("27.00");
     }
 
     @Test
@@ -190,7 +198,7 @@ class SaleServiceTest {
                 .build();
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.createSale(request));
+        assertThrows(RuntimeException.class, () -> saleService.create(request));
     }
 
     @Test
@@ -207,7 +215,7 @@ class SaleServiceTest {
                 .build();
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.createSale(request));
+        assertThrows(RuntimeException.class, () -> saleService.create(request));
         verify(employeeRepository, never()).findById(any());
     }
 
@@ -230,7 +238,7 @@ class SaleServiceTest {
                 .build();
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.createSale(request));
+        assertThrows(RuntimeException.class, () -> saleService.create(request));
     }
 
     @Test
@@ -259,7 +267,7 @@ class SaleServiceTest {
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        saleService.finalizeSale(1);
+        saleService.finalize(1);
 
         // Assert
         verify(stockService, times(2)).registerMovement(any(Product.class), any(Employee.class), any(), anyInt(), any(String.class));
@@ -277,10 +285,10 @@ class SaleServiceTest {
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        SaleResponseDTO result = saleService.finalizeSale(1);
+        SaleResponseDTO result = saleService.finalize(1);
 
         // Assert
-        assertThat(result.getStatus()).isEqualTo(SaleStatus.FINALIZADA);
+        assertThat(result.status()).isEqualTo(SaleStatus.FINALIZADA);
     }
 
     @Test
@@ -292,7 +300,7 @@ class SaleServiceTest {
         when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.finalizeSale(1));
+        assertThrows(RuntimeException.class, () -> saleService.finalize(1));
         verify(stockService, never()).registerMovement(any(), any(), any(), anyInt(), any());
     }
 
@@ -305,7 +313,7 @@ class SaleServiceTest {
         when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.cancelSale(1));
+        assertThrows(RuntimeException.class, () -> saleService.cancel(1));
         verify(saleRepository, never()).save(any());
     }
 
@@ -319,9 +327,10 @@ class SaleServiceTest {
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        SaleResponseDTO result = saleService.cancelSale(1);
+        SaleResponseDTO result = saleService.cancel(1);
 
         // Assert
-        assertThat(result.getStatus()).isEqualTo(SaleStatus.CANCELADA);
+        assertThat(result.status()).isEqualTo(SaleStatus.CANCELADA);
     }
 }
+

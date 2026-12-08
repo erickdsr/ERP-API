@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.distribuidora.system_oficina.sale.entity.Sale;
-import com.distribuidora.system_oficina.sale.entity.SaleStatus;
+import com.distribuidora.system_oficina.sale.enums.SaleStatus;
 
 public interface SaleRepository extends JpaRepository <Sale, Integer> {
 

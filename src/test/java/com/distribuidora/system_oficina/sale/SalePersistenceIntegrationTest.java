@@ -29,7 +29,7 @@ import com.distribuidora.system_oficina.sale.dto.SaleItemDTO;
 import com.distribuidora.system_oficina.sale.dto.SalePaymentDTO;
 import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
 import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
-import com.distribuidora.system_oficina.sale.entity.SaleStatus;
+import com.distribuidora.system_oficina.sale.enums.SaleStatus;
 import com.distribuidora.system_oficina.sale.repository.SaleRepository;
 import com.distribuidora.system_oficina.sale.service.SaleService;
 import com.distribuidora.system_oficina.stock.entity.Stock;
@@ -86,24 +86,24 @@ class SalePersistenceIntegrationTest {
         SaleRequestDTO secondRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 1);
         SaleRequestDTO thirdRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 3);
 
-        SaleResponseDTO firstSale = saleService.createSale(firstRequest);
-        SaleResponseDTO secondSale = saleService.createSale(secondRequest);
-        SaleResponseDTO thirdSale = saleService.createSale(thirdRequest);
+        SaleResponseDTO firstSale = saleService.create(firstRequest);
+        SaleResponseDTO secondSale = saleService.create(secondRequest);
+        SaleResponseDTO thirdSale = saleService.create(thirdRequest);
 
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(saleRepository.findById(firstSale.getId())).isPresent();
-        assertThat(saleService.listSales())
-                .extracting(SaleResponseDTO::getId)
-                .contains(firstSale.getId(), secondSale.getId(), thirdSale.getId());
+        assertThat(saleRepository.findById(firstSale.id())).isPresent();
+        assertThat(saleService.list())
+                .extracting(SaleResponseDTO::id)
+                .contains(firstSale.id(), secondSale.id(), thirdSale.id());
 
-        SaleResponseDTO persistedSale = saleService.getSaleById(firstSale.getId());
-        assertThat(persistedSale.getItems()).hasSize(1);
-        assertThat(persistedSale.getPayments()).hasSize(1);
-        assertThat(persistedSale.getStatus()).isEqualTo(SaleStatus.PENDENTE);
+        SaleResponseDTO persistedSale = saleService.findById(firstSale.id());
+        assertThat(persistedSale.items()).hasSize(1);
+        assertThat(persistedSale.payments()).hasSize(1);
+        assertThat(persistedSale.status()).isEqualTo(SaleStatus.PENDENTE);
 
-        saleService.finalizeSale(firstSale.getId());
+        saleService.finalize(firstSale.id());
         entityManager.flush();
         entityManager.clear();
 
@@ -114,7 +114,7 @@ class SalePersistenceIntegrationTest {
                 .anySatisfy(movement -> {
                     assertThat(movement.getType()).isEqualTo(StockMovementType.SAIDA);
                     assertThat(movement.getQuantity()).isEqualTo(2);
-                    assertThat(movement.getReason()).isEqualTo("Venda #" + firstSale.getId());
+                    assertThat(movement.getReason()).isEqualTo("Venda #" + firstSale.id());
                     assertThat(movement.getPreviousBalance()).isEqualTo(10);
                     assertThat(movement.getCurrentBalance()).isEqualTo(8);
                 });
@@ -201,3 +201,4 @@ class SalePersistenceIntegrationTest {
             Stock stock) {
     }
 }
+
