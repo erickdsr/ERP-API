@@ -2,7 +2,7 @@ package com.distribuidora.system_oficina.deletion;
 
 import java.util.Map;
 
-public record DeletionReportDTO(
+public record DeletionReport(
         String entity,
         Long id,
         boolean hasDependencies,

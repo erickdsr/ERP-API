@@ -1,7 +1,7 @@
 package com.distribuidora.system_oficina.employee.mapper;
 
-import com.distribuidora.system_oficina.employee.dto.EmployeeRequestDTO;
-import com.distribuidora.system_oficina.employee.dto.EmployeeResponseDTO;
+import com.distribuidora.system_oficina.employee.dto.EmployeeRequest;
+import com.distribuidora.system_oficina.employee.dto.EmployeeResponse;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.role.entity.Role;
 import org.springframework.stereotype.Component;
@@ -9,13 +9,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmployeeMapper {
 
-    public Employee toEntity(EmployeeRequestDTO dto, Role role, String encodedPassword) {
+    public Employee toEntity(EmployeeRequest dto, Role role, String encodedPassword) {
         Employee employee = new Employee();
         updateEntity(employee, dto, role, encodedPassword);
         return employee;
     }
 
-    public void updateEntity(Employee employee, EmployeeRequestDTO dto, Role role, String encodedPassword) {
+    public void updateEntity(Employee employee, EmployeeRequest dto, Role role, String encodedPassword) {
         employee.setName(trim(dto.name()));
         employee.setCpf(trim(dto.cpf()));
         employee.setEmail(trim(dto.email()));
@@ -27,8 +27,8 @@ public class EmployeeMapper {
         }
     }
 
-    public EmployeeResponseDTO toResponse(Employee employee) {
-        return EmployeeResponseDTO.builder()
+    public EmployeeResponse toResponse(Employee employee) {
+        return EmployeeResponse.builder()
                 .id(employee.getId())
                 .name(employee.getName())
                 .cpf(employee.getCpf())

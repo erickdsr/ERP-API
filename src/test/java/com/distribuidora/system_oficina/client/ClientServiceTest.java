@@ -6,8 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.distribuidora.system_oficina.client.dto.ClientRequestDTO;
-import com.distribuidora.system_oficina.client.dto.ClientDetailsResponseDTO;
+import com.distribuidora.system_oficina.client.dto.ClientRequest;
+import com.distribuidora.system_oficina.client.dto.ClientDetailsResponse;
 import com.distribuidora.system_oficina.client.entity.Client;
 import com.distribuidora.system_oficina.client.repository.ClientRepository;
 import com.distribuidora.system_oficina.client.service.ClientService;
@@ -46,7 +46,7 @@ class ClientServiceTest {
     @Test
     @DisplayName("createClient com dados validos deve criar o cliente corretamente")
     void createClient_dadosValidos_deveCriarClienteCorretamente() {
-        ClientRequestDTO request = ClientRequestDTO.builder()
+        ClientRequest request = ClientRequest.builder()
                 .name("Maria")
                 .cpfCnpj("12345678900")
                 .email("maria@email.com")
@@ -82,7 +82,7 @@ class ClientServiceTest {
 
         when(clientRepository.save(any(Client.class))).thenReturn(savedClient);
 
-        ClientDetailsResponseDTO result = clientService.create(request);
+        ClientDetailsResponse result = clientService.create(request);
 
         assertThat(result.name()).isEqualTo("Maria");
         assertThat(result.cpfCnpj()).isEqualTo("12345678900");
@@ -138,7 +138,7 @@ class ClientServiceTest {
         existing.setNotes("Observacao original");
         existing.setStatus(true);
 
-        ClientRequestDTO request = ClientRequestDTO.builder()
+        ClientRequest request = ClientRequest.builder()
                 .name("Joao")
                 .email("joao@email.com")
                 .phone("1234567890")
@@ -150,7 +150,7 @@ class ClientServiceTest {
         when(clientRepository.findById(1)).thenReturn(Optional.of(existing));
         when(clientRepository.save(any(Client.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ClientDetailsResponseDTO result = clientService.update(1, request);
+        ClientDetailsResponse result = clientService.update(1, request);
 
         assertThat(result.name()).isEqualTo("Joao");
         assertThat(result.phone()).isEqualTo("1234567890");

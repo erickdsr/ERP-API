@@ -4,9 +4,9 @@ import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.exception.ProductNotFoundException;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.stock.dto.StockMovementDTO;
-import com.distribuidora.system_oficina.stock.dto.StockRequestDTO;
-import com.distribuidora.system_oficina.stock.dto.StockResponseDTO;
+import com.distribuidora.system_oficina.stock.dto.StockMovement;
+import com.distribuidora.system_oficina.stock.dto.StockRequest;
+import com.distribuidora.system_oficina.stock.dto.StockResponse;
 import com.distribuidora.system_oficina.stock.entity.Stock;
 import com.distribuidora.system_oficina.stock.entity.StockMovement;
 import com.distribuidora.system_oficina.stock.enums.StockMovementType;
@@ -32,28 +32,28 @@ public class StockService {
     private final StockValidator stockValidator;
 
     @Transactional
-    public StockResponseDTO create(StockRequestDTO dto) {
+    public StockResponse create(StockRequest dto) {
         Product product = findProduct(dto.productId());
         return stockMapper.toResponse(stockRepository.save(stockMapper.toEntity(dto, product)));
     }
 
     @Transactional(readOnly = true)
-    public List<StockResponseDTO> list() {
+    public List<StockResponse> list() {
         return stockRepository.findAll().stream().map(stockMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public StockResponseDTO findById(Integer id) {
+    public StockResponse findById(Integer id) {
         return stockMapper.toResponse(findStock(id));
     }
 
     @Transactional(readOnly = true)
-    public List<StockResponseDTO> listLow() {
+    public List<StockResponse> listLow() {
         return stockRepository.findLowStock().stream().map(stockMapper::toResponse).toList();
     }
 
     @Transactional
-    public StockResponseDTO update(Integer id, StockRequestDTO dto) {
+    public StockResponse update(Integer id, StockRequest dto) {
         Stock existing = findStock(id);
         Product product = findProduct(dto.productId());
         Stock updated = stockMapper.updatedEntity(existing, dto, product);
@@ -61,12 +61,12 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockMovementDTO> listMovements() {
+    public List<StockMovement> listMovements() {
         return stockMovementRepository.findAll().stream().map(stockMapper::toMovementResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<StockMovementDTO> listMovementsByProduct(Long productId) {
+    public List<StockMovement> listMovementsByProduct(Long productId) {
         return stockMovementRepository.findByProductId(productId).stream()
                 .map(stockMapper::toMovementResponse)
                 .toList();

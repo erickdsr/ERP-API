@@ -1,9 +1,9 @@
 package com.distribuidora.system_oficina.employee.controller;
 
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
-import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
-import com.distribuidora.system_oficina.employee.dto.EmployeeRequestDTO;
-import com.distribuidora.system_oficina.employee.dto.EmployeeResponseDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
+import com.distribuidora.system_oficina.deletion.DeletionResult;
+import com.distribuidora.system_oficina.employee.dto.EmployeeRequest;
+import com.distribuidora.system_oficina.employee.dto.EmployeeResponse;
 import com.distribuidora.system_oficina.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,39 +33,39 @@ public class EmployeeController {
 
     @GetMapping
     @Operation(summary = "List employees", description = "Returns employees with an optional inactive filter")
-    public List<EmployeeResponseDTO> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+    public List<EmployeeResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
         return employeeService.list(includeInactive);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get employee by ID", description = "Returns the employee matching the provided identifier")
-    public EmployeeResponseDTO getById(@PathVariable Integer id) {
+    public EmployeeResponse getById(@PathVariable Integer id) {
         return employeeService.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create an employee", description = "Creates an employee account with the provided information")
-    public EmployeeResponseDTO create(@RequestBody @Valid EmployeeRequestDTO dto) {
+    public EmployeeResponse create(@RequestBody @Valid EmployeeRequest dto) {
         return employeeService.create(dto);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update an employee", description = "Updates the employee for the specified identifier")
-    public EmployeeResponseDTO update(@PathVariable Integer id, @RequestBody @Valid EmployeeRequestDTO dto) {
+    public EmployeeResponse update(@PathVariable Integer id, @RequestBody @Valid EmployeeRequest dto) {
         return employeeService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(OK)
     @Operation(summary = "Delete an employee", description = "Deletes or deactivates the employee based on its dependencies")
-    public DeletionResultDTO delete(@PathVariable Integer id) {
+    public DeletionResult delete(@PathVariable Integer id) {
         return employeeService.delete(id);
     }
 
     @GetMapping("/{id}/deletion-report")
     @Operation(summary = "Get employee deletion report", description = "Returns dependencies affecting employee deletion")
-    public DeletionReportDTO getDeletionReport(@PathVariable Integer id) {
+    public DeletionReport getDeletionReport(@PathVariable Integer id) {
         return employeeService.getDeletionReport(id);
     }
 }

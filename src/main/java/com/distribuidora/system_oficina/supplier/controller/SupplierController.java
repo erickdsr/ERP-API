@@ -1,9 +1,9 @@
 package com.distribuidora.system_oficina.supplier.controller;
 
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
-import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
-import com.distribuidora.system_oficina.supplier.dto.SupplierRequestDTO;
-import com.distribuidora.system_oficina.supplier.dto.SupplierResponseDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
+import com.distribuidora.system_oficina.deletion.DeletionResult;
+import com.distribuidora.system_oficina.supplier.dto.SupplierRequest;
+import com.distribuidora.system_oficina.supplier.dto.SupplierResponse;
 import com.distribuidora.system_oficina.supplier.service.SupplierService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,39 +33,39 @@ public class SupplierController {
 
     @GetMapping
     @Operation(summary = "List suppliers", description = "Returns suppliers with an optional inactive filter")
-    public List<SupplierResponseDTO> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+    public List<SupplierResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
         return supplierService.list(includeInactive);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get supplier by ID", description = "Returns the supplier matching the provided identifier")
-    public SupplierResponseDTO getById(@PathVariable Integer id) {
+    public SupplierResponse getById(@PathVariable Integer id) {
         return supplierService.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a supplier", description = "Creates a supplier record with the provided details")
-    public SupplierResponseDTO create(@RequestBody @Valid SupplierRequestDTO dto) {
+    public SupplierResponse create(@RequestBody @Valid SupplierRequest dto) {
         return supplierService.create(dto);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update a supplier", description = "Updates the supplier for the specified identifier")
-    public SupplierResponseDTO update(@PathVariable Integer id, @RequestBody @Valid SupplierRequestDTO dto) {
+    public SupplierResponse update(@PathVariable Integer id, @RequestBody @Valid SupplierRequest dto) {
         return supplierService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(OK)
     @Operation(summary = "Delete a supplier", description = "Deletes or deactivates a supplier based on its dependencies")
-    public DeletionResultDTO delete(@PathVariable Integer id) {
+    public DeletionResult delete(@PathVariable Integer id) {
         return supplierService.delete(id);
     }
 
     @GetMapping("/{id}/deletion-report")
     @Operation(summary = "Get supplier deletion report", description = "Returns dependencies affecting supplier deletion")
-    public DeletionReportDTO getDeletionReport(@PathVariable Integer id) {
+    public DeletionReport getDeletionReport(@PathVariable Integer id) {
         return supplierService.getDeletionReport(id);
     }
 }

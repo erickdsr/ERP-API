@@ -5,8 +5,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.distribuidora.system_oficina.auth.dto.LoginRequestDTO;
-import com.distribuidora.system_oficina.auth.dto.LoginResponseDTO;
+import com.distribuidora.system_oficina.auth.dto.LoginRequest;
+import com.distribuidora.system_oficina.auth.dto.LoginResponse;
 import com.distribuidora.system_oficina.auth.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -20,7 +20,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public LoginResponseDTO login(@Valid @RequestBody LoginRequestDTO request) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.authenticate(request);
     }
 }

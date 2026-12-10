@@ -1,10 +1,10 @@
 package com.distribuidora.system_oficina.category.controller;
 
-import com.distribuidora.system_oficina.category.dto.CategoryRequestDTO;
-import com.distribuidora.system_oficina.category.dto.CategoryResponseDTO;
+import com.distribuidora.system_oficina.category.dto.CategoryRequest;
+import com.distribuidora.system_oficina.category.dto.CategoryResponse;
 import com.distribuidora.system_oficina.category.service.CategoryService;
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
-import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
+import com.distribuidora.system_oficina.deletion.DeletionResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,39 +33,39 @@ public class CategoryController {
 
     @GetMapping
     @Operation(summary = "List categories", description = "Returns categories with an optional inactive filter")
-    public List<CategoryResponseDTO> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+    public List<CategoryResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
         return categoryService.list(includeInactive);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get category by ID", description = "Returns the category matching the provided identifier")
-    public CategoryResponseDTO getById(@PathVariable Integer id) {
+    public CategoryResponse getById(@PathVariable Integer id) {
         return categoryService.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a category", description = "Creates a category with the supplied details")
-    public CategoryResponseDTO create(@RequestBody @Valid CategoryRequestDTO dto) {
+    public CategoryResponse create(@RequestBody @Valid CategoryRequest dto) {
         return categoryService.create(dto);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update a category", description = "Updates the category for the specified identifier")
-    public CategoryResponseDTO update(@PathVariable Integer id, @RequestBody @Valid CategoryRequestDTO dto) {
+    public CategoryResponse update(@PathVariable Integer id, @RequestBody @Valid CategoryRequest dto) {
         return categoryService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(OK)
     @Operation(summary = "Delete a category", description = "Deletes or deactivates the category based on its dependencies")
-    public DeletionResultDTO delete(@PathVariable Integer id) {
+    public DeletionResult delete(@PathVariable Integer id) {
         return categoryService.delete(id);
     }
 
     @GetMapping("/{id}/deletion-report")
     @Operation(summary = "Get category deletion report", description = "Returns dependencies affecting category deletion")
-    public DeletionReportDTO getDeletionReport(@PathVariable Integer id) {
+    public DeletionReport getDeletionReport(@PathVariable Integer id) {
         return categoryService.getDeletionReport(id);
     }
 }

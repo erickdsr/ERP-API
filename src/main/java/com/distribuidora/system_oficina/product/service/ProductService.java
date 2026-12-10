@@ -2,10 +2,10 @@ package com.distribuidora.system_oficina.product.service;
 
 import com.distribuidora.system_oficina.category.entity.Category;
 import com.distribuidora.system_oficina.category.repository.CategoryRepository;
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
 import com.distribuidora.system_oficina.deletion.DeletionService;
-import com.distribuidora.system_oficina.product.dto.ProductRequestDTO;
-import com.distribuidora.system_oficina.product.dto.ProductResponseDTO;
+import com.distribuidora.system_oficina.product.dto.ProductRequest;
+import com.distribuidora.system_oficina.product.dto.ProductResponse;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.exception.ProductNotFoundException;
 import com.distribuidora.system_oficina.product.exception.ProductRelatedEntityNotFoundException;
@@ -34,7 +34,7 @@ public class ProductService {
     private final DeletionService deletionService;
 
     @Transactional(readOnly = true)
-    public Page<ProductResponseDTO> findAll(boolean includeInactive, Pageable pageable) {
+    public Page<ProductResponse> findAll(boolean includeInactive, Pageable pageable) {
         Pageable pageRequest = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(
@@ -48,14 +48,14 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public ProductResponseDTO findById(Long id) {
+    public ProductResponse findById(Long id) {
         return productRepository.findById(id)
                 .map(productMapper::toResponse)
                 .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     @Transactional
-    public ProductResponseDTO create(ProductRequestDTO dto) {
+    public ProductResponse create(ProductRequest dto) {
         Category category = findCategory(dto.categoryId());
         Supplier supplier = findSupplier(dto.supplierId());
         productValidator.validate(dto, null);
@@ -65,7 +65,7 @@ public class ProductService {
     }
 
     @Transactional
-    public ProductResponseDTO update(Long id, ProductRequestDTO dto) {
+    public ProductResponse update(Long id, ProductRequest dto) {
         Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
         Category category = findCategory(dto.categoryId());
@@ -82,7 +82,7 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public DeletionReportDTO getDeletionReport(Long id) {
+    public DeletionReport getDeletionReport(Long id) {
         return deletionService.reportProduct(id);
     }
 

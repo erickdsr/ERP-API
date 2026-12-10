@@ -8,8 +8,8 @@ import static org.mockito.Mockito.when;
 
 import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
 import com.distribuidora.system_oficina.deletion.DeletionService;
-import com.distribuidora.system_oficina.supplier.dto.SupplierRequestDTO;
-import com.distribuidora.system_oficina.supplier.dto.SupplierResponseDTO;
+import com.distribuidora.system_oficina.supplier.dto.SupplierRequest;
+import com.distribuidora.system_oficina.supplier.dto.SupplierResponse;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
 import com.distribuidora.system_oficina.supplier.repository.SupplierRepository;
 import com.distribuidora.system_oficina.supplier.service.SupplierService;
@@ -46,7 +46,7 @@ class SupplierServiceTest {
     @Test
     @DisplayName("createSupplier com dados validos deve criar o fornecedor corretamente")
     void createSupplier_dadosValidos_deveCriarFornecedorCorretamente() {
-        SupplierRequestDTO request = validRequest().build();
+        SupplierRequest request = validRequest().build();
 
         Supplier savedSupplier = new Supplier();
         savedSupplier.setId(1);
@@ -67,7 +67,7 @@ class SupplierServiceTest {
 
         when(supplierRepository.save(any(Supplier.class))).thenReturn(savedSupplier);
 
-        SupplierResponseDTO result = supplierService.create(request);
+        SupplierResponse result = supplierService.create(request);
 
         assertThat(result.name()).isEqualTo("Bosch Brasil");
         assertThat(result.cnpj()).isEqualTo("12345678000199");
@@ -94,7 +94,7 @@ class SupplierServiceTest {
         existing.setPhone("11111111111");
         existing.setStatus(true);
 
-        SupplierRequestDTO request = validRequest()
+        SupplierRequest request = validRequest()
                 .name("Novo")
                 .legalName("Novo Autopecas Ltda.")
                 .tradeName("Novo")
@@ -109,7 +109,7 @@ class SupplierServiceTest {
         when(supplierRepository.findById(1)).thenReturn(Optional.of(existing));
         when(supplierRepository.save(any(Supplier.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        SupplierResponseDTO result = supplierService.update(1, request);
+        SupplierResponse result = supplierService.update(1, request);
 
         assertThat(result.name()).isEqualTo("Novo");
         assertThat(result.cnpj()).isEqualTo("22222222222222");
@@ -128,8 +128,8 @@ class SupplierServiceTest {
         verify(deletionService).delete(DeletionResource.SUPPLIER, 1);
     }
 
-    private SupplierRequestDTO.SupplierRequestDTOBuilder validRequest() {
-        return SupplierRequestDTO.builder()
+    private SupplierRequest.SupplierRequestDTOBuilder validRequest() {
+        return SupplierRequest.builder()
                 .name("Bosch Brasil")
                 .legalName("Robert Bosch Ltda.")
                 .tradeName("Bosch Brasil")

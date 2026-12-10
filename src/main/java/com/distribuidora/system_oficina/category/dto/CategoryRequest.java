@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 @Builder
-public record CategoryRequestDTO(
+public record CategoryRequest(
         @NotBlank
         @Size(max = 100)
         @Schema(description = "Nome da categoria", example = "Eletrônicos")

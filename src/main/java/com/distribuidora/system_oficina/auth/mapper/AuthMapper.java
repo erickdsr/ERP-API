@@ -1,6 +1,6 @@
 package com.distribuidora.system_oficina.auth.mapper;
 
-import com.distribuidora.system_oficina.auth.dto.LoginResponseDTO;
+import com.distribuidora.system_oficina.auth.dto.LoginResponse;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.role.RoleNameNormalizer;
 import org.springframework.stereotype.Component;
@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuthMapper {
 
-    public LoginResponseDTO toLoginResponse(String accessToken, long expiresInMs, Employee employee) {
-        return new LoginResponseDTO(
+    public LoginResponse toLoginResponse(String accessToken, long expiresInMs, Employee employee) {
+        return new LoginResponse(
                 accessToken,
                 "Bearer",
                 expiresInMs,

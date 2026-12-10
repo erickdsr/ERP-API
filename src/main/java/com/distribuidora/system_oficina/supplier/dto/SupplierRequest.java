@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 @Builder
-public record SupplierRequestDTO(
+public record SupplierRequest(
         @NotBlank
         @Size(max = 150)
         @Schema(description = "Nome exibido do fornecedor", example = "Bosch Brasil")

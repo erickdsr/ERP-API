@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import lombok.Builder;
 
 @Builder
-public record SaleItemDTO(
+public record SaleItem(
         @NotNull @Positive @Schema(description = "ID do produto", example = "5") Long productId,
         @NotNull @Positive @Schema(description = "Quantidade", example = "7") Integer quantity,
         @Positive @Schema(description = "Preço unitário", example = "25.50") BigDecimal unitPrice,

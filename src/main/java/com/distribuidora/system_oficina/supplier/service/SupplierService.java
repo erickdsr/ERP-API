@@ -1,11 +1,11 @@
 package com.distribuidora.system_oficina.supplier.service;
 
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
 import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
-import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
+import com.distribuidora.system_oficina.deletion.DeletionResult;
 import com.distribuidora.system_oficina.deletion.DeletionService;
-import com.distribuidora.system_oficina.supplier.dto.SupplierRequestDTO;
-import com.distribuidora.system_oficina.supplier.dto.SupplierResponseDTO;
+import com.distribuidora.system_oficina.supplier.dto.SupplierRequest;
+import com.distribuidora.system_oficina.supplier.dto.SupplierResponse;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
 import com.distribuidora.system_oficina.supplier.exception.SupplierNotFoundException;
 import com.distribuidora.system_oficina.supplier.mapper.SupplierMapper;
@@ -26,7 +26,7 @@ public class SupplierService {
     private final DeletionService deletionService;
 
     @Transactional(readOnly = true)
-    public List<SupplierResponseDTO> list(boolean includeInactive) {
+    public List<SupplierResponse> list(boolean includeInactive) {
         return (includeInactive
                 ? supplierRepository.findAllByOrderByNameAsc()
                 : supplierRepository.findByStatusOrderByNameAsc(true)).stream()
@@ -35,19 +35,19 @@ public class SupplierService {
     }
 
     @Transactional(readOnly = true)
-    public SupplierResponseDTO findById(Integer id) {
+    public SupplierResponse findById(Integer id) {
         return supplierMapper.toResponse(findSupplier(id));
     }
 
     @Transactional
-    public SupplierResponseDTO create(SupplierRequestDTO dto) {
+    public SupplierResponse create(SupplierRequest dto) {
         Supplier supplier = supplierMapper.toEntity(dto);
         supplierValidator.validate(supplier);
         return supplierMapper.toResponse(supplierRepository.save(supplier));
     }
 
     @Transactional
-    public SupplierResponseDTO update(Integer id, SupplierRequestDTO dto) {
+    public SupplierResponse update(Integer id, SupplierRequest dto) {
         Supplier existing = findSupplier(id);
         Supplier updated = supplierMapper.updatedEntity(existing, dto);
         supplierValidator.validate(updated);
@@ -55,12 +55,12 @@ public class SupplierService {
     }
 
     @Transactional
-    public DeletionResultDTO delete(Integer id) {
+    public DeletionResult delete(Integer id) {
         return deletionService.delete(DeletionResource.SUPPLIER, id);
     }
 
     @Transactional(readOnly = true)
-    public DeletionReportDTO getDeletionReport(Integer id) {
+    public DeletionReport getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.SUPPLIER, id);
     }
 

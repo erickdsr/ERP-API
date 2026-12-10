@@ -2,9 +2,9 @@ package com.distribuidora.system_oficina.stock.mapper;
 
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.stock.dto.StockMovementDTO;
-import com.distribuidora.system_oficina.stock.dto.StockRequestDTO;
-import com.distribuidora.system_oficina.stock.dto.StockResponseDTO;
+import com.distribuidora.system_oficina.stock.dto.StockMovement;
+import com.distribuidora.system_oficina.stock.dto.StockRequest;
+import com.distribuidora.system_oficina.stock.dto.StockResponse;
 import com.distribuidora.system_oficina.stock.entity.Stock;
 import com.distribuidora.system_oficina.stock.entity.StockMovement;
 import com.distribuidora.system_oficina.stock.enums.StockMovementType;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class StockMapper {
 
-    public Stock toEntity(StockRequestDTO dto, Product product) {
+    public Stock toEntity(StockRequest dto, Product product) {
         return new Stock(
                 null,
                 product,
@@ -23,7 +23,7 @@ public class StockMapper {
                 null);
     }
 
-    public Stock updatedEntity(Stock existing, StockRequestDTO dto, Product product) {
+    public Stock updatedEntity(Stock existing, StockRequest dto, Product product) {
         existing.setProduct(product);
         existing.setQuantity(dto.quantity());
         existing.setMinQuantity(dto.minQuantity() == null ? 5 : dto.minQuantity());
@@ -31,8 +31,8 @@ public class StockMapper {
         return existing;
     }
 
-    public StockResponseDTO toResponse(Stock stock) {
-        return StockResponseDTO.builder()
+    public StockResponse toResponse(Stock stock) {
+        return StockResponse.builder()
                 .id(stock.getId())
                 .productId(stock.getProduct() == null ? null : stock.getProduct().getId())
                 .quantity(stock.getQuantity())
@@ -53,8 +53,8 @@ public class StockMapper {
         return new StockMovement(null, product, employee, type, trimToNull(reason), quantity, previousBalance, currentBalance, null);
     }
 
-    public StockMovementDTO toMovementResponse(StockMovement movement) {
-        return StockMovementDTO.builder()
+    public StockMovement toMovementResponse(StockMovement movement) {
+        return StockMovement.builder()
                 .id(movement.getId())
                 .product(movement.getProduct() == null ? null : movement.getProduct().getId())
                 .employee(movement.getEmployee() == null ? null : movement.getEmployee().getId())

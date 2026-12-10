@@ -28,10 +28,10 @@ import com.distribuidora.system_oficina.paymentMethod.entity.PaymentMethod;
 import com.distribuidora.system_oficina.paymentMethod.repository.PaymentMethodRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.sale.dto.SaleItemDTO;
-import com.distribuidora.system_oficina.sale.dto.SalePaymentDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
+import com.distribuidora.system_oficina.sale.dto.SaleItem;
+import com.distribuidora.system_oficina.sale.dto.SalePayment;
+import com.distribuidora.system_oficina.sale.dto.SaleRequest;
+import com.distribuidora.system_oficina.sale.dto.SaleResponse;
 import com.distribuidora.system_oficina.sale.entity.Sale;
 import com.distribuidora.system_oficina.sale.entity.SaleItem;
 import com.distribuidora.system_oficina.sale.enums.SaleStatus;
@@ -91,25 +91,25 @@ class SaleServiceTest {
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        SaleRequestDTO request = SaleRequestDTO.builder()
+        SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
                 .discount(new BigDecimal("2.00"))
                 .notes("Venda teste")
-                .items(List.of(SaleItemDTO.builder()
+                .items(List.of(SaleItem.builder()
                         .productId(10)
                         .quantity(2)
                         .unitPrice(new BigDecimal("10.00"))
                         .discount(BigDecimal.ZERO)
                         .build()))
-                .payments(List.of(SalePaymentDTO.builder()
+                .payments(List.of(SalePayment.builder()
                         .paymentMethodId(3)
                         .amount(new BigDecimal("18.00"))
                         .build()))
                 .build();
 
         // Act
-        SaleResponseDTO result = saleService.create(request);
+        SaleResponse result = saleService.create(request);
 
         // Assert
         assertThat(result).isNotNull();
@@ -140,24 +140,24 @@ class SaleServiceTest {
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        SaleRequestDTO request = SaleRequestDTO.builder()
+        SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
                 .discount(new BigDecimal("3.00"))
-                .items(List.of(SaleItemDTO.builder()
+                .items(List.of(SaleItem.builder()
                         .productId(10)
                         .quantity(2)
                         .unitPrice(new BigDecimal("15.00"))
                         .discount(BigDecimal.ZERO)
                         .build()))
-                .payments(List.of(SalePaymentDTO.builder()
+                .payments(List.of(SalePayment.builder()
                         .paymentMethodId(3)
                         .amount(new BigDecimal("27.00"))
                         .build()))
                 .build();
 
         // Act
-        SaleResponseDTO result = saleService.create(request);
+        SaleResponse result = saleService.create(request);
 
         // Assert
         assertThat(result.total()).isEqualByComparingTo("27.00");
@@ -181,17 +181,17 @@ class SaleServiceTest {
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
         when(productRepository.findById(10)).thenReturn(Optional.of(product));
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
-        SaleRequestDTO request = SaleRequestDTO.builder()
+        SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
                 .discount(BigDecimal.ZERO)
-                .items(List.of(SaleItemDTO.builder()
+                .items(List.of(SaleItem.builder()
                         .productId(10)
                         .quantity(2)
                         .unitPrice(new BigDecimal("15.00"))
                         .discount(BigDecimal.ZERO)
                         .build()))
-                .payments(List.of(SalePaymentDTO.builder()
+                .payments(List.of(SalePayment.builder()
                         .paymentMethodId(3)
                         .amount(new BigDecimal("20.00"))
                         .build()))
@@ -207,7 +207,7 @@ class SaleServiceTest {
         // Arrange
         when(clientRepository.findById(1)).thenReturn(Optional.empty());
 
-        SaleRequestDTO request = SaleRequestDTO.builder()
+        SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
                 .items(List.of())
@@ -230,10 +230,10 @@ class SaleServiceTest {
         when(clientRepository.findById(1)).thenReturn(Optional.of(client));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
         when(productRepository.findById(10)).thenReturn(Optional.empty());
-        SaleRequestDTO request = SaleRequestDTO.builder()
+        SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
-                .items(List.of(SaleItemDTO.builder().productId(10).quantity(1).unitPrice(new BigDecimal("10.00")).build()))
+                .items(List.of(SaleItem.builder().productId(10).quantity(1).unitPrice(new BigDecimal("10.00")).build()))
                 .payments(List.of())
                 .build();
 
@@ -285,7 +285,7 @@ class SaleServiceTest {
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        SaleResponseDTO result = saleService.finalize(1);
+        SaleResponse result = saleService.finalize(1);
 
         // Assert
         assertThat(result.status()).isEqualTo(SaleStatus.FINALIZADA);
@@ -327,7 +327,7 @@ class SaleServiceTest {
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        SaleResponseDTO result = saleService.cancel(1);
+        SaleResponse result = saleService.cancel(1);
 
         // Assert
         assertThat(result.status()).isEqualTo(SaleStatus.CANCELADA);

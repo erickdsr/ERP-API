@@ -4,10 +4,10 @@ import com.distribuidora.system_oficina.client.entity.Client;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.paymentMethod.entity.PaymentMethod;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.sale.dto.SaleItemDTO;
-import com.distribuidora.system_oficina.sale.dto.SalePaymentDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
+import com.distribuidora.system_oficina.sale.dto.SaleItem;
+import com.distribuidora.system_oficina.sale.dto.SalePayment;
+import com.distribuidora.system_oficina.sale.dto.SaleRequest;
+import com.distribuidora.system_oficina.sale.dto.SaleResponse;
 import com.distribuidora.system_oficina.sale.entity.Sale;
 import com.distribuidora.system_oficina.sale.entity.SaleItem;
 import com.distribuidora.system_oficina.sale.entity.SalePayments;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class SaleMapper {
 
-    public Sale toEntity(SaleRequestDTO dto, Client client, Employee employee) {
+    public Sale toEntity(SaleRequest dto, Client client, Employee employee) {
         Sale sale = new Sale();
         sale.setClient(client);
         sale.setEmployee(employee);
@@ -30,7 +30,7 @@ public class SaleMapper {
         return sale;
     }
 
-    public SaleItem toItemEntity(Sale sale, Product product, SaleItemDTO dto) {
+    public SaleItem toItemEntity(Sale sale, Product product, SaleItem dto) {
         BigDecimal discount = dto.discount() == null ? BigDecimal.ZERO : dto.discount();
         BigDecimal unitPrice = product.getSalePrice();
         BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(dto.quantity())).subtract(discount);
@@ -44,7 +44,7 @@ public class SaleMapper {
         return item;
     }
 
-    public SalePayments toPaymentEntity(Sale sale, PaymentMethod method, SalePaymentDTO dto) {
+    public SalePayments toPaymentEntity(Sale sale, PaymentMethod method, SalePayment dto) {
         SalePayments payment = new SalePayments();
         payment.setSale(sale);
         payment.setPaymentMethod(method);
@@ -52,9 +52,9 @@ public class SaleMapper {
         return payment;
     }
 
-    public SaleResponseDTO toResponse(Sale sale) {
-        List<SaleItemDTO> items = sale.getItems() == null ? List.of() : sale.getItems().stream()
-                .map(item -> SaleItemDTO.builder()
+    public SaleResponse toResponse(Sale sale) {
+        List<SaleItem> items = sale.getItems() == null ? List.of() : sale.getItems().stream()
+                .map(item -> SaleItem.builder()
                         .productId(item.getProduct() == null ? null : item.getProduct().getId())
                         .quantity(item.getQuantity())
                         .unitPrice(item.getUnitPrice())
@@ -62,13 +62,13 @@ public class SaleMapper {
                         .subtotal(item.getSubtotal())
                         .build())
                 .toList();
-        List<SalePaymentDTO> payments = sale.getPayments() == null ? List.of() : sale.getPayments().stream()
-                .map(payment -> SalePaymentDTO.builder()
+        List<SalePayment> payments = sale.getPayments() == null ? List.of() : sale.getPayments().stream()
+                .map(payment -> SalePayment.builder()
                         .paymentMethodId(payment.getPaymentMethod() == null ? null : payment.getPaymentMethod().getId())
                         .amount(payment.getAmount())
                         .build())
                 .toList();
-        return SaleResponseDTO.builder()
+        return SaleResponse.builder()
                 .id(sale.getId())
                 .clientId(sale.getClient() == null ? null : sale.getClient().getId())
                 .clientName(sale.getClient() == null ? null : sale.getClient().getName())

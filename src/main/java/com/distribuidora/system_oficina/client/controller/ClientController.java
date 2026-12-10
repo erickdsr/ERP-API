@@ -1,13 +1,13 @@
 package com.distribuidora.system_oficina.client.controller;
 
-import com.distribuidora.system_oficina.client.dto.ClientCityFilterOptionDTO;
-import com.distribuidora.system_oficina.client.dto.ClientDetailsResponseDTO;
-import com.distribuidora.system_oficina.client.dto.ClientListResponseDTO;
-import com.distribuidora.system_oficina.client.dto.ClientRequestDTO;
-import com.distribuidora.system_oficina.client.dto.ClientSummaryResponseDTO;
+import com.distribuidora.system_oficina.client.dto.ClientCityFilterOption;
+import com.distribuidora.system_oficina.client.dto.ClientDetailsResponse;
+import com.distribuidora.system_oficina.client.dto.ClientListResponse;
+import com.distribuidora.system_oficina.client.dto.ClientRequest;
+import com.distribuidora.system_oficina.client.dto.ClientSummaryResponse;
 import com.distribuidora.system_oficina.client.service.ClientService;
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
-import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
+import com.distribuidora.system_oficina.deletion.DeletionResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -36,19 +36,19 @@ public class ClientController {
 
     @GetMapping
     @Operation(summary = "List clients", description = "Returns clients with an optional inactive filter")
-    public List<ClientListResponseDTO> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+    public List<ClientListResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
         return clientService.list(includeInactive);
     }
 
     @GetMapping("/summary")
     @Operation(summary = "Get client summary", description = "Returns client totals grouped by status")
-    public ClientSummaryResponseDTO getSummary() {
+    public ClientSummaryResponse getSummary() {
         return clientService.getSummary();
     }
 
     @GetMapping("/filter-options/cities")
     @Operation(summary = "List city filter options", description = "Returns distinct cities with registered clients")
-    public List<ClientCityFilterOptionDTO> listCityFilterOptions(
+    public List<ClientCityFilterOption> listCityFilterOptions(
             @RequestParam(required = false) String states,
             @RequestParam(defaultValue = "all") String status) {
         return clientService.listCityFilterOptions(states, status);
@@ -56,33 +56,33 @@ public class ClientController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get client by ID", description = "Returns the client matching the provided identifier")
-    public ClientDetailsResponseDTO getById(@PathVariable Integer id) {
+    public ClientDetailsResponse getById(@PathVariable Integer id) {
         return clientService.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a client", description = "Creates a client with the provided details")
-    public ClientDetailsResponseDTO create(@RequestBody @Valid ClientRequestDTO dto) {
+    public ClientDetailsResponse create(@RequestBody @Valid ClientRequest dto) {
         return clientService.create(dto);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update a client", description = "Updates the client for the specified identifier")
-    public ClientDetailsResponseDTO update(@PathVariable Integer id, @RequestBody @Valid ClientRequestDTO dto) {
+    public ClientDetailsResponse update(@PathVariable Integer id, @RequestBody @Valid ClientRequest dto) {
         return clientService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(OK)
     @Operation(summary = "Delete a client", description = "Deletes or deactivates the client based on its dependencies")
-    public DeletionResultDTO delete(@PathVariable Integer id) {
+    public DeletionResult delete(@PathVariable Integer id) {
         return clientService.delete(id);
     }
 
     @GetMapping("/{id}/deletion-report")
     @Operation(summary = "Get client deletion report", description = "Returns dependencies affecting client deletion")
-    public DeletionReportDTO getDeletionReport(@PathVariable Integer id) {
+    public DeletionReport getDeletionReport(@PathVariable Integer id) {
         return clientService.getDeletionReport(id);
     }
 }

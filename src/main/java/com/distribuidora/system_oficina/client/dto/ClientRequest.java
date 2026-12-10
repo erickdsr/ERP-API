@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 @Builder
-public record ClientRequestDTO(
+public record ClientRequest(
         @NotBlank
         @Size(max = 150)
         @Schema(description = "Nome completo", example = "Maria Silva")

@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import lombok.Builder;
 
 @Builder
-public record ProductRequestDTO(
+public record ProductRequest(
         @NotBlank
         @Size(max = 150)
         @Schema(description = "Nome do produto", example = "Óleo")

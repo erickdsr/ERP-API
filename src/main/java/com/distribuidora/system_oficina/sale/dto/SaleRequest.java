@@ -12,11 +12,11 @@ import java.util.List;
 import lombok.Builder;
 
 @Builder
-public record SaleRequestDTO(
+public record SaleRequest(
         @NotNull @Positive @Schema(description = "ID do cliente", example = "3") Integer clientId,
         @NotNull @Positive @Schema(description = "ID do funcionário", example = "4") Integer employeeId,
         @PositiveOrZero @Schema(description = "Desconto geral", example = "20.50") BigDecimal discount,
         @Size(max = 255) @Schema(description = "Observações", example = "Venda balcão") String notes,
-        @Valid @NotEmpty List<SaleItemDTO> items,
-        @Valid @NotEmpty List<SalePaymentDTO> payments) {
+        @Valid @NotEmpty List<SaleItem> items,
+        @Valid @NotEmpty List<SalePayment> payments) {
 }

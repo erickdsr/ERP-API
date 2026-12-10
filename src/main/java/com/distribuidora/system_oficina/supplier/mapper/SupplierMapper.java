@@ -1,7 +1,7 @@
 package com.distribuidora.system_oficina.supplier.mapper;
 
-import com.distribuidora.system_oficina.supplier.dto.SupplierRequestDTO;
-import com.distribuidora.system_oficina.supplier.dto.SupplierResponseDTO;
+import com.distribuidora.system_oficina.supplier.dto.SupplierRequest;
+import com.distribuidora.system_oficina.supplier.dto.SupplierResponse;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
@@ -9,16 +9,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class SupplierMapper {
 
-    public Supplier toEntity(SupplierRequestDTO dto) {
+    public Supplier toEntity(SupplierRequest dto) {
         return map(null, dto, null, null);
     }
 
-    public Supplier updatedEntity(Supplier existing, SupplierRequestDTO dto) {
+    public Supplier updatedEntity(Supplier existing, SupplierRequest dto) {
         return map(existing.getId(), dto, existing.getCreatedAt(), existing.getUpdatedAt());
     }
 
-    public SupplierResponseDTO toResponse(Supplier supplier) {
-        return SupplierResponseDTO.builder()
+    public SupplierResponse toResponse(Supplier supplier) {
+        return SupplierResponse.builder()
                 .id(supplier.getId())
                 .name(supplier.getName())
                 .legalName(supplier.getLegalName())
@@ -42,7 +42,7 @@ public class SupplierMapper {
                 .build();
     }
 
-    private Supplier map(Integer id, SupplierRequestDTO dto, Instant createdAt, Instant updatedAt) {
+    private Supplier map(Integer id, SupplierRequest dto, Instant createdAt, Instant updatedAt) {
         String tradeName = clean(dto.tradeName());
         String displayName = clean(dto.name());
         String street = clean(dto.street());

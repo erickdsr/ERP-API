@@ -28,10 +28,10 @@ import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseItemDTO;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseRequestDTO;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseResponseDTO;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseRequest;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseResponse;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
 import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.enums.PurchaseDeletionAction;
@@ -103,11 +103,11 @@ class PurchaseServiceTest {
         when(productRepository.findById(10)).thenReturn(Optional.of(product));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        PurchaseRequestDTO request = PurchaseRequestDTO.builder()
+        PurchaseRequest request = PurchaseRequest.builder()
                 .supplierId(1)
                 .employeeId(2)
                 .notes("Compra teste")
-                .items(List.of(PurchaseItemDTO.builder()
+                .items(List.of(PurchaseItem.builder()
                         .productId(10)
                         .quantity(2)
                         .unitCost(new BigDecimal("10.00"))
@@ -115,7 +115,7 @@ class PurchaseServiceTest {
                 .build();
 
         // Act
-        PurchaseResponseDTO result = purchaseService.create(request);
+        PurchaseResponse result = purchaseService.create(request);
 
         // Assert
         assertThat(result).isNotNull();
@@ -140,10 +140,10 @@ class PurchaseServiceTest {
         when(productRepository.findById(10)).thenReturn(Optional.of(product));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        PurchaseRequestDTO request = PurchaseRequestDTO.builder()
+        PurchaseRequest request = PurchaseRequest.builder()
                 .supplierId(1)
                 .employeeId(2)
-                .items(List.of(PurchaseItemDTO.builder()
+                .items(List.of(PurchaseItem.builder()
                         .productId(10)
                         .quantity(3)
                         .unitCost(new BigDecimal("4.50"))
@@ -151,7 +151,7 @@ class PurchaseServiceTest {
                 .build();
 
         // Act
-        PurchaseResponseDTO result = purchaseService.create(request);
+        PurchaseResponse result = purchaseService.create(request);
 
         // Assert
         assertThat(result.total()).isEqualByComparingTo("13.50");
@@ -198,7 +198,7 @@ class PurchaseServiceTest {
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        PurchaseResponseDTO result = purchaseService.confirm(1);
+        PurchaseResponse result = purchaseService.confirm(1);
 
         // Assert
         assertThat(result.status()).isEqualTo(Status.RECEBIDA);
@@ -240,7 +240,7 @@ class PurchaseServiceTest {
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        PurchaseResponseDTO result = purchaseService.cancel(1);
+        PurchaseResponse result = purchaseService.cancel(1);
 
         // Assert
         assertThat(result.status()).isEqualTo(Status.CANCELADA);

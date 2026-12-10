@@ -9,7 +9,7 @@ import java.time.Instant;
 import lombok.Builder;
 
 @Builder
-public record StockMovementDTO(
+public record StockMovement(
         @Schema(description = "ID da movimentação") Integer id,
         @NotNull(message = "O produto é obrigatório")
         @Positive

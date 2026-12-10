@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 import com.distribuidora.system_oficina.category.entity.Category;
 import com.distribuidora.system_oficina.category.repository.CategoryRepository;
 import com.distribuidora.system_oficina.deletion.DeletionService;
-import com.distribuidora.system_oficina.product.dto.ProductRequestDTO;
-import com.distribuidora.system_oficina.product.dto.ProductResponseDTO;
+import com.distribuidora.system_oficina.product.dto.ProductRequest;
+import com.distribuidora.system_oficina.product.dto.ProductResponse;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.enums.Unit;
 import com.distribuidora.system_oficina.product.exception.ProductNotFoundException;
@@ -63,9 +63,9 @@ class ProductServiceTest {
         supplier.setId(2);
         supplier.setName("Fornecedor A");
 
-        ProductRequestDTO request = validRequest();
+        ProductRequest request = validRequest();
         Product product = product(1L, category, supplier);
-        ProductResponseDTO response = ProductResponseDTO.builder()
+        ProductResponse response = ProductResponse.builder()
                 .id(1L)
                 .name("Filtro de Óleo")
                 .categoryName("Peças")
@@ -79,7 +79,7 @@ class ProductServiceTest {
         when(productRepository.save(product)).thenReturn(product);
         when(productMapper.toResponse(product)).thenReturn(response);
 
-        ProductResponseDTO result = productService.create(request);
+        ProductResponse result = productService.create(request);
 
         assertThat(result.name()).isEqualTo("Filtro de Óleo");
         assertThat(result.categoryName()).isEqualTo("Peças");
@@ -105,12 +105,12 @@ class ProductServiceTest {
         assertThrows(ProductNotFoundException.class, () -> productService.findById(99L));
     }
 
-    private ProductRequestDTO validRequest() {
+    private ProductRequest validRequest() {
         return validRequestWithCategory(1);
     }
 
-    private ProductRequestDTO validRequestWithCategory(Integer categoryId) {
-        return ProductRequestDTO.builder()
+    private ProductRequest validRequestWithCategory(Integer categoryId) {
+        return ProductRequest.builder()
                 .name("Filtro de Óleo")
                 .description("Filtro automotivo")
                 .partNumber("PN-001")

@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 @Builder
-public record StockRequestDTO(
+public record StockRequest(
         @NotNull(message = "O produto é obrigatório")
         @Positive
         @Schema(description = "ID do produto", example = "1")

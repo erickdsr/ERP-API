@@ -23,8 +23,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import com.distribuidora.system_oficina.auth.dto.LoginRequestDTO;
-import com.distribuidora.system_oficina.auth.dto.LoginResponseDTO;
+import com.distribuidora.system_oficina.auth.dto.LoginRequest;
+import com.distribuidora.system_oficina.auth.dto.LoginResponse;
 import com.distribuidora.system_oficina.auth.exception.AuthenticatedEmployeeNotFoundException;
 import com.distribuidora.system_oficina.auth.mapper.AuthMapper;
 import com.distribuidora.system_oficina.auth.service.AuthService;
@@ -55,7 +55,7 @@ class AuthServiceTest {
     @DisplayName("authenticate com credenciais corretas deve retornar um token")
     void authenticate_credenciaisCorretas_deveRetornarToken() {
         // Arrange
-        LoginRequestDTO request = new LoginRequestDTO("funcionario@email.com", "123456");
+        LoginRequest request = new LoginRequest("funcionario@email.com", "123456");
         Authentication authentication = new UsernamePasswordAuthenticationToken(
                 User.withUsername("funcionario@email.com").password("123456").authorities("ROLE_ADMIN").build(),
                 null
@@ -75,7 +75,7 @@ class AuthServiceTest {
         when(employeeRepository.findByEmail("funcionario@email.com")).thenReturn(Optional.of(employee));
 
         // Act
-        LoginResponseDTO response = authService.authenticate(request);
+        LoginResponse response = authService.authenticate(request);
 
         // Assert
         assertThat(response.accessToken()).isEqualTo("jwt-token");
@@ -89,7 +89,7 @@ class AuthServiceTest {
     @DisplayName("authenticate com email inexistente deve lançar exceção")
     void authenticate_emailNaoExistente_deveLancarExcecao() {
         // Arrange
-        LoginRequestDTO request = new LoginRequestDTO("inexistente@email.com", "123456");
+        LoginRequest request = new LoginRequest("inexistente@email.com", "123456");
         Authentication authentication = new UsernamePasswordAuthenticationToken(
                 User.withUsername("inexistente@email.com").password("123456").authorities("ROLE_ADMIN").build(),
                 null
@@ -108,7 +108,7 @@ class AuthServiceTest {
     @DisplayName("authenticate com senha errada deve lançar exceção")
     void authenticate_senhaErrada_deveLancarExcecao() {
         // Arrange
-        LoginRequestDTO request = new LoginRequestDTO("funcionario@email.com", "senha-errada");
+        LoginRequest request = new LoginRequest("funcionario@email.com", "senha-errada");
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenThrow(new BadCredentialsException("Bad credentials"));
 

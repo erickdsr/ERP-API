@@ -1,7 +1,7 @@
 package com.distribuidora.system_oficina.sale.controller;
 
-import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
+import com.distribuidora.system_oficina.sale.dto.SaleRequest;
+import com.distribuidora.system_oficina.sale.dto.SaleResponse;
 import com.distribuidora.system_oficina.sale.service.SaleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,31 +29,31 @@ public class SaleController {
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create sale", description = "Registers a sale with its items and payments")
-    public SaleResponseDTO create(@Valid @RequestBody SaleRequestDTO dto) {
+    public SaleResponse create(@Valid @RequestBody SaleRequest dto) {
         return saleService.create(dto);
     }
 
     @GetMapping
     @Operation(summary = "List sales", description = "Returns all registered sales")
-    public List<SaleResponseDTO> list() {
+    public List<SaleResponse> list() {
         return saleService.list();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get sale", description = "Returns the sale matching the provided identifier")
-    public SaleResponseDTO findById(@PathVariable Integer id) {
+    public SaleResponse findById(@PathVariable Integer id) {
         return saleService.findById(id);
     }
 
     @PatchMapping("/finalize/{id}")
     @Operation(summary = "Finalize sale", description = "Finalizes the sale identified by the provided ID")
-    public SaleResponseDTO finalize(@PathVariable Integer id) {
+    public SaleResponse finalize(@PathVariable Integer id) {
         return saleService.finalize(id);
     }
 
     @PatchMapping("/cancel/{id}")
     @Operation(summary = "Cancel sale", description = "Cancels the sale identified by the provided ID")
-    public SaleResponseDTO cancel(@PathVariable Integer id) {
+    public SaleResponse cancel(@PathVariable Integer id) {
         return saleService.cancel(id);
     }
 }

@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 
 @Builder
-public record PaymentMethodResponseDTO(
+public record PaymentMethodResponse(
         @Schema(description = "Payment method identifier")
         Integer id,
 

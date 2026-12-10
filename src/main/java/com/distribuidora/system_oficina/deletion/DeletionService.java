@@ -52,7 +52,7 @@ public class DeletionService {
     private final DeletionValidator deletionValidator;
 
     @Transactional(readOnly = true)
-    public DeletionReportDTO report(DeletionResource resource, Integer id) {
+    public DeletionReport report(DeletionResource resource, Integer id) {
         if (resource == DeletionResource.PRODUCT) {
             return reportProduct(id.longValue());
         }
@@ -62,7 +62,7 @@ public class DeletionService {
     }
 
     @Transactional(readOnly = true)
-    public DeletionReportDTO reportProduct(Long id) {
+    public DeletionReport reportProduct(Long id) {
         findProduct(id);
         Map<String, Long> dependencies = new LinkedHashMap<>();
         addProductTreeCounts(dependencies, List.of(id));
@@ -70,11 +70,11 @@ public class DeletionService {
     }
 
     @Transactional
-    public DeletionResultDTO delete(DeletionResource resource, Integer id) {
+    public DeletionResult delete(DeletionResource resource, Integer id) {
         if (resource == DeletionResource.PRODUCT) {
             return deleteProduct(id.longValue());
         }
-        DeletionReportDTO report = report(resource, id);
+        DeletionReport report = report(resource, id);
         if (!deletionValidator.allowsPhysicalDeletion(report.dependencies())) {
             softDelete(resource, id);
             return deletionMapper.toResult(resource, id.longValue(), DeletionMode.SOFT_DELETE, report);
@@ -85,8 +85,8 @@ public class DeletionService {
     }
 
     @Transactional
-    public DeletionResultDTO deleteProduct(Long id) {
-        DeletionReportDTO report = reportProduct(id);
+    public DeletionResult deleteProduct(Long id) {
+        DeletionReport report = reportProduct(id);
         if (!deletionValidator.allowsPhysicalDeletion(report.dependencies())) {
             Product product = findProduct(id);
             product.deactivate();

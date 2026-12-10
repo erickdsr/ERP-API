@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import lombok.Builder;
 
 @Builder
-public record SalePaymentDTO(
+public record SalePayment(
         @NotNull @Positive @Schema(description = "Método de pagamento", example = "1") Integer paymentMethodId,
         @NotNull @Positive @Schema(description = "Valor pago", example = "19.90") BigDecimal amount) {
 }

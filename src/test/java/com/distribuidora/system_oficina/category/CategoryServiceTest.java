@@ -6,8 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.distribuidora.system_oficina.category.dto.CategoryRequestDTO;
-import com.distribuidora.system_oficina.category.dto.CategoryResponseDTO;
+import com.distribuidora.system_oficina.category.dto.CategoryRequest;
+import com.distribuidora.system_oficina.category.dto.CategoryResponse;
 import com.distribuidora.system_oficina.category.entity.Category;
 import com.distribuidora.system_oficina.category.repository.CategoryRepository;
 import com.distribuidora.system_oficina.category.service.CategoryService;
@@ -42,7 +42,7 @@ class CategoryServiceTest {
     @Test
     @DisplayName("createCategory com dados validos deve criar a categoria corretamente")
     void createCategory_dadosValidos_deveCriarCategoriaCorretamente() {
-        CategoryRequestDTO request = CategoryRequestDTO.builder()
+        CategoryRequest request = CategoryRequest.builder()
                 .name("Pecas")
                 .description("Pecas automotivas")
                 .build();
@@ -51,7 +51,7 @@ class CategoryServiceTest {
 
         when(categoryRepository.save(any(Category.class))).thenReturn(savedCategory);
 
-        CategoryResponseDTO result = categoryService.create(request);
+        CategoryResponse result = categoryService.create(request);
 
         assertThat(result.name()).isEqualTo("Pecas");
         assertThat(result.description()).isEqualTo("Pecas automotivas");
@@ -72,7 +72,7 @@ class CategoryServiceTest {
     void updateCategory_dadosValidos_deveAtualizarCampos() {
         Category existing = new Category(1, "Antiga", "Descricao antiga", true, null);
 
-        CategoryRequestDTO request = CategoryRequestDTO.builder()
+        CategoryRequest request = CategoryRequest.builder()
                 .name("Nova")
                 .description("Descricao nova")
                 .status(false)
@@ -81,7 +81,7 @@ class CategoryServiceTest {
         when(categoryRepository.findById(1)).thenReturn(Optional.of(existing));
         when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        CategoryResponseDTO result = categoryService.update(1, request);
+        CategoryResponse result = categoryService.update(1, request);
 
         assertThat(result.name()).isEqualTo("Nova");
         assertThat(result.description()).isEqualTo("Descricao nova");

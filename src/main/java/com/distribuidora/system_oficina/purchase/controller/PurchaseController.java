@@ -1,8 +1,8 @@
 package com.distribuidora.system_oficina.purchase.controller;
 
 import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseRequestDTO;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseResponseDTO;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseRequest;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseResponse;
 import com.distribuidora.system_oficina.purchase.service.PurchaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,31 +34,31 @@ public class PurchaseController {
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a new purchase", description = "Registers a purchase with its items and supplier")
-    public PurchaseResponseDTO create(@Valid @RequestBody PurchaseRequestDTO dto) {
+    public PurchaseResponse create(@Valid @RequestBody PurchaseRequest dto) {
         return purchaseService.create(dto);
     }
 
     @GetMapping
     @Operation(summary = "List purchases", description = "Returns purchases with an optional inactive filter")
-    public List<PurchaseResponseDTO> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+    public List<PurchaseResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
         return purchaseService.list(includeInactive);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get purchase by ID", description = "Returns the purchase matching the provided identifier")
-    public PurchaseResponseDTO getById(@PathVariable Integer id) {
+    public PurchaseResponse getById(@PathVariable Integer id) {
         return purchaseService.findById(id);
     }
 
     @PatchMapping("/confirm/{id}")
     @Operation(summary = "Confirm a purchase", description = "Marks the purchase as received and updates stock")
-    public PurchaseResponseDTO confirm(@PathVariable Integer id) {
+    public PurchaseResponse confirm(@PathVariable Integer id) {
         return purchaseService.confirm(id);
     }
 
     @PatchMapping("/cancel/{id}")
     @Operation(summary = "Cancel a purchase", description = "Cancels the purchase identified by the provided ID")
-    public PurchaseResponseDTO cancel(@PathVariable Integer id) {
+    public PurchaseResponse cancel(@PathVariable Integer id) {
         return purchaseService.cancel(id);
     }
 

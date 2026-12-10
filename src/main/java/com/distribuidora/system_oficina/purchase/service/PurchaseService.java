@@ -10,10 +10,10 @@ import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseItemDTO;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseRequestDTO;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseResponseDTO;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseRequest;
+import com.distribuidora.system_oficina.purchase.dto.PurchaseResponse;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
 import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.enums.PurchaseDeletionAction;
@@ -47,13 +47,13 @@ public class PurchaseService {
     private final PurchaseValidator purchaseValidator;
 
     @Transactional
-    public PurchaseResponseDTO create(PurchaseRequestDTO dto) {
+    public PurchaseResponse create(PurchaseRequest dto) {
         Supplier supplier = findSupplier(dto.supplierId());
         Employee employee = findEmployee(dto.employeeId());
         Purchase purchase = purchaseMapper.toEntity(dto, supplier, employee);
         BigDecimal totalGeral = BigDecimal.ZERO;
 
-        for (PurchaseItemDTO itemDto : dto.items()) {
+        for (PurchaseItem itemDto : dto.items()) {
             Product product = findProduct(itemDto.productId());
             PurchaseItem purchaseItem = purchaseMapper.toItemEntity(itemDto, product, purchase);
             purchase.getItems().add(purchaseItem);
@@ -65,19 +65,19 @@ public class PurchaseService {
     }
 
     @Transactional(readOnly = true)
-    public List<PurchaseResponseDTO> list(boolean includeInactive) {
+    public List<PurchaseResponse> list(boolean includeInactive) {
         return (includeInactive ? purchaseRepository.findAll() : purchaseRepository.findActive()).stream()
                 .map(purchaseMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public PurchaseResponseDTO findById(Integer id) {
+    public PurchaseResponse findById(Integer id) {
         return purchaseMapper.toResponse(findPurchase(id));
     }
 
     @Transactional
-    public PurchaseResponseDTO confirm(Integer id) {
+    public PurchaseResponse confirm(Integer id) {
         Purchase purchase = findPurchase(id);
         purchaseValidator.validateCanConfirm(purchase);
 
@@ -94,7 +94,7 @@ public class PurchaseService {
     }
 
     @Transactional
-    public PurchaseResponseDTO cancel(Integer id) {
+    public PurchaseResponse cancel(Integer id) {
         Purchase purchase = findPurchase(id);
         purchaseValidator.validateCanCancel(purchase);
 

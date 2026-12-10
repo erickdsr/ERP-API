@@ -1,8 +1,8 @@
 package com.distribuidora.system_oficina.stock.controller;
 
-import com.distribuidora.system_oficina.stock.dto.StockMovementDTO;
-import com.distribuidora.system_oficina.stock.dto.StockRequestDTO;
-import com.distribuidora.system_oficina.stock.dto.StockResponseDTO;
+import com.distribuidora.system_oficina.stock.dto.StockMovement;
+import com.distribuidora.system_oficina.stock.dto.StockRequest;
+import com.distribuidora.system_oficina.stock.dto.StockResponse;
 import com.distribuidora.system_oficina.stock.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,43 +30,43 @@ public class StockController {
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a stock entry", description = "Creates a stock record for a product")
-    public StockResponseDTO create(@Valid @RequestBody StockRequestDTO dto) {
+    public StockResponse create(@Valid @RequestBody StockRequest dto) {
         return stockService.create(dto);
     }
 
     @GetMapping
     @Operation(summary = "List stock", description = "Returns all stock records")
-    public List<StockResponseDTO> list() {
+    public List<StockResponse> list() {
         return stockService.list();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get stock by ID", description = "Returns the stock record matching the provided identifier")
-    public StockResponseDTO getById(@PathVariable Integer id) {
+    public StockResponse getById(@PathVariable Integer id) {
         return stockService.findById(id);
     }
 
     @GetMapping("/low")
     @Operation(summary = "List low stock", description = "Returns stock below its minimum threshold")
-    public List<StockResponseDTO> listLow() {
+    public List<StockResponse> listLow() {
         return stockService.listLow();
     }
 
     @PatchMapping("/{id}")
     @Operation(summary = "Update stock", description = "Updates stock information for the specified record")
-    public StockResponseDTO update(@PathVariable Integer id, @RequestBody @Valid StockRequestDTO dto) {
+    public StockResponse update(@PathVariable Integer id, @RequestBody @Valid StockRequest dto) {
         return stockService.update(id, dto);
     }
 
     @GetMapping("/movements")
     @Operation(summary = "List stock movements", description = "Returns all stock movement records")
-    public List<StockMovementDTO> listMovements() {
+    public List<StockMovement> listMovements() {
         return stockService.listMovements();
     }
 
     @GetMapping("/movements/{productId}")
     @Operation(summary = "List movements by product", description = "Returns movement history for a product")
-    public List<StockMovementDTO> listMovementsByProduct(@PathVariable Long productId) {
+    public List<StockMovement> listMovementsByProduct(@PathVariable Long productId) {
         return stockService.listMovementsByProduct(productId);
     }
 }

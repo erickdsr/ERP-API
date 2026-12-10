@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import com.distribuidora.system_oficina.product.dto.ProductRequestDTO;
-import com.distribuidora.system_oficina.product.dto.ProductResponseDTO;
+import com.distribuidora.system_oficina.product.dto.ProductRequest;
+import com.distribuidora.system_oficina.product.dto.ProductResponse;
 import com.distribuidora.system_oficina.product.service.ProductService;
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.RequestBody;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,7 +35,7 @@ public class ProductController {
 
     @GetMapping
     @Operation(summary = "List products", description = "Returns products with pagination")
-    public Page<ProductResponseDTO> listProducts(
+    public Page<ProductResponse> list(
             @RequestParam(defaultValue = "false") boolean includeInactive,
             @PageableDefault(size = 20, sort = "id", direction = ASC)
             Pageable pageable) {
@@ -44,33 +44,33 @@ public class ProductController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Get product by ID", description = "Returns the product matching the provided identifier")
-    public ProductResponseDTO getProductById(@PathVariable Long id) {
+    public ProductResponse getById(@PathVariable Long id) {
         return productService.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a new product", description = "Creates a new product with the supplied information")
-    public ProductResponseDTO createProduct(@Valid @RequestBody ProductRequestDTO dto) {
+    public ProductResponse create(@Valid @RequestBody ProductRequest dto) {
         return productService.create(dto);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Update a product", description = "Updates the existing product information for the specified identifier")
-    public ProductResponseDTO updateProduct(@PathVariable Long id, @RequestBody @Valid ProductRequestDTO dto) {
+    public ProductResponse update(@PathVariable Long id, @RequestBody @Valid ProductRequest dto) {
         return productService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(NO_CONTENT)
     @Operation(summary = "Delete a product", description = "Deletes the product identified by the provided ID")
-    public void deleteProduct(@PathVariable Long id) {
+    public void delete(@PathVariable Long id) {
         productService.delete(id);
     }
 
     @GetMapping("/{id}/deletion-report")
     @Operation(summary = "Get product deletion report", description = "Returns the dependencies that affect product deletion")
-    public DeletionReportDTO getDeletionReport(@PathVariable Long id) {
+    public DeletionReport getDeletionReport(@PathVariable Long id) {
         return productService.getDeletionReport(id);
     }
 }

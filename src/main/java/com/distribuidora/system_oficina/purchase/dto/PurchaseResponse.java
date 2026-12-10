@@ -8,7 +8,7 @@ import java.util.List;
 import lombok.Builder;
 
 @Builder
-public record PurchaseResponseDTO(
+public record PurchaseResponse(
         @Schema(description = "ID da compra")
         Integer id,
 
@@ -43,5 +43,5 @@ public record PurchaseResponseDTO(
         Instant updatedAt,
 
         @Schema(description = "Itens da compra")
-        List<PurchaseItemDTO> items) {
+        List<PurchaseItem> items) {
 }

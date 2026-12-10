@@ -1,6 +1,6 @@
 package com.distribuidora.system_oficina.product.validator;
 
-import com.distribuidora.system_oficina.product.dto.ProductRequestDTO;
+import com.distribuidora.system_oficina.product.dto.ProductRequest;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.exception.DuplicateProductValueException;
 import com.distribuidora.system_oficina.product.exception.ProductBusinessRuleException;
@@ -16,13 +16,13 @@ public class ProductValidator {
 
     private final ProductRepository productRepository;
 
-    public void validate(ProductRequestDTO dto, Long currentProductId) {
+    public void validate(ProductRequest dto, Long currentProductId) {
         validatePriceRelationship(dto);
         validateUniquePartNumber(dto.partNumber(), currentProductId);
         validateUniqueBarCode(dto.barCode(), currentProductId);
     }
 
-    private void validatePriceRelationship(ProductRequestDTO dto) {
+    private void validatePriceRelationship(ProductRequest dto) {
         BigDecimal costPrice = dto.costPrice();
         BigDecimal salePrice = dto.salePrice();
 

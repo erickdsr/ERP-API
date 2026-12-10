@@ -8,7 +8,7 @@ import java.util.List;
 import lombok.Builder;
 
 @Builder
-public record SaleResponseDTO(
+public record SaleResponse(
         @Schema(description = "ID da venda") Integer id,
         Integer clientId,
         String clientName,
@@ -20,6 +20,6 @@ public record SaleResponseDTO(
         String notes,
         Instant createdAt,
         Instant updatedAt,
-        List<SaleItemDTO> items,
-        List<SalePaymentDTO> payments) {
+        List<SaleItem> items,
+        List<SalePayment> payments) {
 }

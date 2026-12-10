@@ -10,7 +10,7 @@ import java.util.List;
 import lombok.Builder;
 
 @Builder
-public record PurchaseRequestDTO(
+public record PurchaseRequest(
         @NotNull
         @Positive
         @Schema(description = "ID do fornecedor", example = "1")
@@ -28,5 +28,5 @@ public record PurchaseRequestDTO(
         @Valid
         @NotEmpty
         @Schema(description = "Itens da compra")
-        List<PurchaseItemDTO> items) {
+        List<PurchaseItem> items) {
 }

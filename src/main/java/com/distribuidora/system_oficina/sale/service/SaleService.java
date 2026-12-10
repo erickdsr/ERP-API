@@ -8,10 +8,10 @@ import com.distribuidora.system_oficina.paymentMethod.entity.PaymentMethod;
 import com.distribuidora.system_oficina.paymentMethod.repository.PaymentMethodRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.sale.dto.SaleItemDTO;
-import com.distribuidora.system_oficina.sale.dto.SalePaymentDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
+import com.distribuidora.system_oficina.sale.dto.SaleItem;
+import com.distribuidora.system_oficina.sale.dto.SalePayment;
+import com.distribuidora.system_oficina.sale.dto.SaleRequest;
+import com.distribuidora.system_oficina.sale.dto.SaleResponse;
 import com.distribuidora.system_oficina.sale.entity.Sale;
 import com.distribuidora.system_oficina.sale.entity.SaleItem;
 import com.distribuidora.system_oficina.sale.entity.SalePayments;
@@ -44,7 +44,7 @@ public class SaleService {
     private final SaleValidator saleValidator;
 
     @Transactional
-    public SaleResponseDTO create(SaleRequestDTO dto) {
+    public SaleResponse create(SaleRequest dto) {
         Client client = clientRepository.findById(dto.clientId())
                 .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Cliente", dto.clientId()));
         Employee employee = employeeRepository.findById(dto.employeeId())
@@ -54,18 +54,18 @@ public class SaleService {
         List<SalePayments> payments = new ArrayList<>();
         BigDecimal itemsTotal = BigDecimal.ZERO;
 
-        for (SaleItemDTO itemDTO : dto.items()) {
-            Product product = productRepository.findById(itemDTO.productId())
-                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Produto", itemDTO.productId()));
-            SaleItem item = saleMapper.toItemEntity(sale, product, itemDTO);
+        for (SaleItem item : dto.items()) {
+            Product product = productRepository.findById(item.productId())
+                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Produto", item.productId()));
+            SaleItem item = saleMapper.toItemEntity(sale, product, item);
             items.add(item);
             itemsTotal = itemsTotal.add(item.getSubtotal());
         }
 
-        for (SalePaymentDTO paymentDTO : dto.payments()) {
-            PaymentMethod method = paymentMethodRepository.findById(paymentDTO.paymentMethodId())
-                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Método de pagamento", paymentDTO.paymentMethodId()));
-            payments.add(saleMapper.toPaymentEntity(sale, method, paymentDTO));
+        for (SalePayment payment : dto.payments()) {
+            PaymentMethod method = paymentMethodRepository.findById(payment.paymentMethodId())
+                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Método de pagamento", payment.paymentMethodId()));
+            payments.add(saleMapper.toPaymentEntity(sale, method, payment));
         }
 
         saleValidator.validateTotals(itemsTotal, sale.getDiscount(), payments.stream().map(SalePayments::getAmount).toList());
@@ -76,17 +76,17 @@ public class SaleService {
     }
 
     @Transactional(readOnly = true)
-    public List<SaleResponseDTO> list() {
+    public List<SaleResponse> list() {
         return saleRepository.findAll().stream().map(saleMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public SaleResponseDTO findById(Integer id) {
+    public SaleResponse findById(Integer id) {
         return saleMapper.toResponse(findSale(id));
     }
 
     @Transactional
-    public SaleResponseDTO finalize(Integer id) {
+    public SaleResponse finalize(Integer id) {
         Sale sale = findSale(id);
         saleValidator.validateCanFinalize(sale);
         if (sale.getItems() != null) {
@@ -100,7 +100,7 @@ public class SaleService {
     }
 
     @Transactional
-    public SaleResponseDTO cancel(Integer id) {
+    public SaleResponse cancel(Integer id) {
         Sale sale = findSale(id);
         saleValidator.validateCanCancel(sale);
         sale.setStatus(SaleStatus.CANCELADA);

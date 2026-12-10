@@ -5,7 +5,7 @@ import java.time.Instant;
 import lombok.Builder;
 
 @Builder
-public record StockResponseDTO(
+public record StockResponse(
         @Schema(description = "ID do estoque") Integer id,
         @Schema(description = "ID do produto") Long productId,
         @Schema(description = "Quantidade") Integer quantity,

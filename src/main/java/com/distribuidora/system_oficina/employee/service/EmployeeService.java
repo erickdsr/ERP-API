@@ -1,11 +1,11 @@
 package com.distribuidora.system_oficina.employee.service;
 
-import com.distribuidora.system_oficina.deletion.DeletionReportDTO;
+import com.distribuidora.system_oficina.deletion.DeletionReport;
 import com.distribuidora.system_oficina.deletion.enums.DeletionResource;
-import com.distribuidora.system_oficina.deletion.DeletionResultDTO;
+import com.distribuidora.system_oficina.deletion.DeletionResult;
 import com.distribuidora.system_oficina.deletion.DeletionService;
-import com.distribuidora.system_oficina.employee.dto.EmployeeRequestDTO;
-import com.distribuidora.system_oficina.employee.dto.EmployeeResponseDTO;
+import com.distribuidora.system_oficina.employee.dto.EmployeeRequest;
+import com.distribuidora.system_oficina.employee.dto.EmployeeResponse;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.exception.EmployeeNotFoundException;
 import com.distribuidora.system_oficina.employee.exception.EmployeeRoleNotFoundException;
@@ -33,19 +33,19 @@ public class EmployeeService {
     private final DeletionService deletionService;
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponseDTO> list(boolean includeInactive) {
+    public List<EmployeeResponse> list(boolean includeInactive) {
         return (includeInactive ? employeeRepository.findAll() : employeeRepository.findByStatus(true)).stream()
                 .map(employeeMapper::toResponse)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public EmployeeResponseDTO findById(Integer id) {
+    public EmployeeResponse findById(Integer id) {
         return employeeMapper.toResponse(findEmployee(id));
     }
 
     @Transactional
-    public EmployeeResponseDTO create(EmployeeRequestDTO dto) {
+    public EmployeeResponse create(EmployeeRequest dto) {
         employeeValidator.validatePasswordForCreate(dto.password());
         Role role = findRoleByName(dto.roleName());
         Employee employee = employeeMapper.toEntity(dto, role, passwordEncoder.encode(dto.password()));
@@ -54,7 +54,7 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeResponseDTO update(Integer id, EmployeeRequestDTO dto) {
+    public EmployeeResponse update(Integer id, EmployeeRequest dto) {
         Employee existing = findEmployee(id);
         Role role = findRoleByName(dto.roleName());
         employeeValidator.validateCanChangeRoleOrStatus(existing, role, dto.status());
@@ -66,14 +66,14 @@ public class EmployeeService {
     }
 
     @Transactional
-    public DeletionResultDTO delete(Integer id) {
+    public DeletionResult delete(Integer id) {
         Employee employee = findEmployee(id);
         employeeValidator.validateCanChangeRoleOrStatus(employee, null, false);
         return deletionService.delete(DeletionResource.EMPLOYEE, id);
     }
 
     @Transactional(readOnly = true)
-    public DeletionReportDTO getDeletionReport(Integer id) {
+    public DeletionReport getDeletionReport(Integer id) {
         return deletionService.report(DeletionResource.EMPLOYEE, id);
     }
 

@@ -5,7 +5,7 @@ import java.time.Instant;
 import lombok.Builder;
 
 @Builder
-public record CategoryResponseDTO(
+public record CategoryResponse(
         @Schema(description = "ID da categoria", example = "1")
         Integer id,
 

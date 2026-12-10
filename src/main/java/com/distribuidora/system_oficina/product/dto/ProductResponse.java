@@ -7,7 +7,7 @@ import java.time.Instant;
 import lombok.Builder;
 
 @Builder
-public record ProductResponseDTO(
+public record ProductResponse(
         @Schema(description = "ID do produto")
         Long id,
 

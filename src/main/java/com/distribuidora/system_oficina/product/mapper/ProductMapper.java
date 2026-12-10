@@ -1,8 +1,8 @@
 package com.distribuidora.system_oficina.product.mapper;
 
 import com.distribuidora.system_oficina.category.entity.Category;
-import com.distribuidora.system_oficina.product.dto.ProductRequestDTO;
-import com.distribuidora.system_oficina.product.dto.ProductResponseDTO;
+import com.distribuidora.system_oficina.product.dto.ProductRequest;
+import com.distribuidora.system_oficina.product.dto.ProductResponse;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.supplier.entity.Supplier;
 import java.time.Instant;
@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProductMapper {
 
-    public Product toEntity(ProductRequestDTO dto, Category category, Supplier supplier) {
+    public Product toEntity(ProductRequest dto, Category category, Supplier supplier) {
         return map(null, dto, category, supplier, null, null);
     }
 
     public Product updatedEntity(
             Product existing,
-            ProductRequestDTO dto,
+            ProductRequest dto,
             Category category,
             Supplier supplier) {
 
@@ -30,8 +30,8 @@ public class ProductMapper {
                 existing.getUpdatedAt());
     }
 
-    public ProductResponseDTO toResponse(Product product) {
-        return ProductResponseDTO.builder()
+    public ProductResponse toResponse(Product product) {
+        return ProductResponse.builder()
                 .id(product.getId())
                 .name(product.getName())
                 .description(product.getDescription())
@@ -53,7 +53,7 @@ public class ProductMapper {
 
     private Product map(
             Long id,
-            ProductRequestDTO dto,
+            ProductRequest dto,
             Category category,
             Supplier supplier,
             Instant createdAt,

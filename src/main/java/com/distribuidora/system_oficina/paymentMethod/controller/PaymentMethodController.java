@@ -1,6 +1,6 @@
 package com.distribuidora.system_oficina.paymentMethod.controller;
 
-import com.distribuidora.system_oficina.paymentMethod.dto.PaymentMethodResponseDTO;
+import com.distribuidora.system_oficina.paymentMethod.dto.PaymentMethodResponse;
 import com.distribuidora.system_oficina.paymentMethod.service.PaymentMethodService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +20,7 @@ public class PaymentMethodController {
 
     @GetMapping
     @Operation(summary = "List payment methods", description = "Returns all available payment methods")
-    public List<PaymentMethodResponseDTO> list() {
+    public List<PaymentMethodResponse> list() {
         return paymentMethodService.list();
     }
 }

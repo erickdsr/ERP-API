@@ -25,10 +25,10 @@ import com.distribuidora.system_oficina.product.entity.Unit;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
 import com.distribuidora.system_oficina.role.entity.Role;
 import com.distribuidora.system_oficina.role.repository.RoleRepository;
-import com.distribuidora.system_oficina.sale.dto.SaleItemDTO;
-import com.distribuidora.system_oficina.sale.dto.SalePaymentDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleRequestDTO;
-import com.distribuidora.system_oficina.sale.dto.SaleResponseDTO;
+import com.distribuidora.system_oficina.sale.dto.SaleItem;
+import com.distribuidora.system_oficina.sale.dto.SalePayment;
+import com.distribuidora.system_oficina.sale.dto.SaleRequest;
+import com.distribuidora.system_oficina.sale.dto.SaleResponse;
 import com.distribuidora.system_oficina.sale.enums.SaleStatus;
 import com.distribuidora.system_oficina.sale.repository.SaleRepository;
 import com.distribuidora.system_oficina.sale.service.SaleService;
@@ -82,23 +82,23 @@ class SalePersistenceIntegrationTest {
     void createSale_devePersistirVendaItensPagamentosEMovimentacaoAoFinalizar() {
         TestData data = createTestData();
 
-        SaleRequestDTO firstRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 2);
-        SaleRequestDTO secondRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 1);
-        SaleRequestDTO thirdRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 3);
+        SaleRequest firstRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 2);
+        SaleRequest secondRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 1);
+        SaleRequest thirdRequest = saleRequest(data.client.getId(), data.employee.getId(), data.product.getId(), data.paymentMethod.getId(), 3);
 
-        SaleResponseDTO firstSale = saleService.create(firstRequest);
-        SaleResponseDTO secondSale = saleService.create(secondRequest);
-        SaleResponseDTO thirdSale = saleService.create(thirdRequest);
+        SaleResponse firstSale = saleService.create(firstRequest);
+        SaleResponse secondSale = saleService.create(secondRequest);
+        SaleResponse thirdSale = saleService.create(thirdRequest);
 
         entityManager.flush();
         entityManager.clear();
 
         assertThat(saleRepository.findById(firstSale.id())).isPresent();
         assertThat(saleService.list())
-                .extracting(SaleResponseDTO::id)
+                .extracting(SaleResponse::id)
                 .contains(firstSale.id(), secondSale.id(), thirdSale.id());
 
-        SaleResponseDTO persistedSale = saleService.findById(firstSale.id());
+        SaleResponse persistedSale = saleService.findById(firstSale.id());
         assertThat(persistedSale.items()).hasSize(1);
         assertThat(persistedSale.payments()).hasSize(1);
         assertThat(persistedSale.status()).isEqualTo(SaleStatus.PENDENTE);
@@ -172,21 +172,21 @@ class SalePersistenceIntegrationTest {
         return new TestData(client, employee, product, paymentMethod, stock);
     }
 
-    private SaleRequestDTO saleRequest(Integer clientId, Integer employeeId, Integer productId, Integer paymentMethodId, int quantity) {
+    private SaleRequest saleRequest(Integer clientId, Integer employeeId, Integer productId, Integer paymentMethodId, int quantity) {
         BigDecimal total = BigDecimal.TEN.multiply(BigDecimal.valueOf(quantity));
 
-        return SaleRequestDTO.builder()
+        return SaleRequest.builder()
                 .clientId(clientId)
                 .employeeId(employeeId)
                 .discount(BigDecimal.ZERO)
                 .notes("Venda de persistencia")
-                .items(List.of(SaleItemDTO.builder()
+                .items(List.of(SaleItem.builder()
                         .productId(productId)
                         .quantity(quantity)
                         .unitPrice(BigDecimal.TEN)
                         .discount(BigDecimal.ZERO)
                         .build()))
-                .payments(List.of(SalePaymentDTO.builder()
+                .payments(List.of(SalePayment.builder()
                         .paymentMethodId(paymentMethodId)
                         .amount(total)
                         .build()))

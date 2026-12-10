@@ -1,9 +1,9 @@
 package com.distribuidora.system_oficina.client.mapper;
 
-import com.distribuidora.system_oficina.client.dto.ClientCityFilterOptionDTO;
-import com.distribuidora.system_oficina.client.dto.ClientDetailsResponseDTO;
-import com.distribuidora.system_oficina.client.dto.ClientListResponseDTO;
-import com.distribuidora.system_oficina.client.dto.ClientRequestDTO;
+import com.distribuidora.system_oficina.client.dto.ClientCityFilterOption;
+import com.distribuidora.system_oficina.client.dto.ClientDetailsResponse;
+import com.distribuidora.system_oficina.client.dto.ClientListResponse;
+import com.distribuidora.system_oficina.client.dto.ClientRequest;
 import com.distribuidora.system_oficina.client.entity.Client;
 import com.distribuidora.system_oficina.client.repository.ClientRepository;
 import java.util.Arrays;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ClientMapper {
 
-    public Client toEntity(ClientRequestDTO dto) {
+    public Client toEntity(ClientRequest dto) {
         Client client = new Client();
         client.setName(trim(dto.name()));
         client.setCpfCnpj(digits(dto.cpfCnpj()));
@@ -35,7 +35,7 @@ public class ClientMapper {
         return client;
     }
 
-    public Client updatedEntity(Client entity, ClientRequestDTO dto) {
+    public Client updatedEntity(Client entity, ClientRequest dto) {
         merge(dto.name(), entity::setName);
         mergeDigits(dto.cpfCnpj(), entity::setCpfCnpj);
         merge(dto.clientType(), entity::setClientType);
@@ -57,8 +57,8 @@ public class ClientMapper {
         return entity;
     }
 
-    public ClientDetailsResponseDTO toDetailsResponse(Client client) {
-        return ClientDetailsResponseDTO.builder()
+    public ClientDetailsResponse toDetailsResponse(Client client) {
+        return ClientDetailsResponse.builder()
                 .id(client.getId())
                 .name(client.getName())
                 .cpfCnpj(client.getCpfCnpj())
@@ -81,8 +81,8 @@ public class ClientMapper {
                 .build();
     }
 
-    public ClientListResponseDTO toListResponse(Client client) {
-        return ClientListResponseDTO.builder()
+    public ClientListResponse toListResponse(Client client) {
+        return ClientListResponse.builder()
                 .id(client.getId())
                 .name(client.getName())
                 .cpfCnpj(client.getCpfCnpj())
@@ -97,8 +97,8 @@ public class ClientMapper {
                 .build();
     }
 
-    public ClientCityFilterOptionDTO toCityFilterOption(ClientRepository.CityFilterOptionProjection option) {
-        return new ClientCityFilterOptionDTO(option.getState(), displayCity(option.getCity()), option.getClientCount());
+    public ClientCityFilterOption toCityFilterOption(ClientRepository.CityFilterOptionProjection option) {
+        return new ClientCityFilterOption(option.getState(), displayCity(option.getCity()), option.getClientCount());
     }
 
     private void merge(String value, java.util.function.Consumer<String> setter) {

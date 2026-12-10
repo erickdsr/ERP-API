@@ -5,8 +5,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-import com.distribuidora.system_oficina.auth.dto.LoginRequestDTO;
-import com.distribuidora.system_oficina.auth.dto.LoginResponseDTO;
+import com.distribuidora.system_oficina.auth.dto.LoginRequest;
+import com.distribuidora.system_oficina.auth.dto.LoginResponse;
 import com.distribuidora.system_oficina.auth.exception.AuthenticatedEmployeeNotFoundException;
 import com.distribuidora.system_oficina.auth.mapper.AuthMapper;
 import com.distribuidora.system_oficina.employee.entity.Employee;
@@ -24,7 +24,7 @@ public class AuthService {
     private final EmployeeRepository employeeRepository;
     private final AuthMapper authMapper;
 
-    public LoginResponseDTO authenticate(LoginRequestDTO request) {
+    public LoginResponse authenticate(LoginRequest request) {
 
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())

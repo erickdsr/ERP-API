@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import lombok.Builder;
 
 @Builder
-public record PurchaseItemDTO(
+public record PurchaseItem(
         @NotNull(message = "O produto é obrigatório")
         @Positive
         @Schema(description = "ID do produto", example = "1")

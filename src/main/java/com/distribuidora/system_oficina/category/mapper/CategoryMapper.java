@@ -1,18 +1,18 @@
 package com.distribuidora.system_oficina.category.mapper;
 
-import com.distribuidora.system_oficina.category.dto.CategoryRequestDTO;
-import com.distribuidora.system_oficina.category.dto.CategoryResponseDTO;
+import com.distribuidora.system_oficina.category.dto.CategoryRequest;
+import com.distribuidora.system_oficina.category.dto.CategoryResponse;
 import com.distribuidora.system_oficina.category.entity.Category;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CategoryMapper {
 
-    public Category toEntity(CategoryRequestDTO dto) {
+    public Category toEntity(CategoryRequest dto) {
         return new Category(null, trim(dto.name()), trimToNull(dto.description()), activeStatus(dto), null);
     }
 
-    public Category updatedEntity(Category existing, CategoryRequestDTO dto) {
+    public Category updatedEntity(Category existing, CategoryRequest dto) {
         return new Category(
                 existing.getId(),
                 trim(dto.name()),
@@ -21,8 +21,8 @@ public class CategoryMapper {
                 existing.getCreatedAt());
     }
 
-    public CategoryResponseDTO toResponse(Category category) {
-        return CategoryResponseDTO.builder()
+    public CategoryResponse toResponse(Category category) {
+        return CategoryResponse.builder()
                 .id(category.getId())
                 .name(category.getName())
                 .description(category.getDescription())
@@ -31,7 +31,7 @@ public class CategoryMapper {
                 .build();
     }
 
-    private Boolean activeStatus(CategoryRequestDTO dto) {
+    private Boolean activeStatus(CategoryRequest dto) {
         return dto.status() == null ? true : dto.status();
     }
 
