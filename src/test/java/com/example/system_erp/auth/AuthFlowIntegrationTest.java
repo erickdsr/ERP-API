@@ -1,0 +1,117 @@
+package com.example.system_erp.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.example.system_erp.employee.entity.Employee;
+import com.example.system_erp.employee.repository.EmployeeRepository;
+import com.example.system_erp.role.RoleNameNormalizer;
+import com.example.system_erp.role.entity.Role;
+import com.example.system_erp.role.repository.RoleRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class AuthFlowIntegrationTest {
+
+    private static final String ADMIN_EMAIL = "admin@erp.test";
+    private static final String ADMIN_PASSWORD = "123456";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private EmployeeRepository employeeRepository;
+
+    @Autowired
+    private RoleRepository roleRepository;
+
+    @BeforeEach
+    void setUp() {
+        employeeRepository.deleteAll();
+        roleRepository.deleteAll();
+
+        Role adminRole = new Role(null, null, null, null);
+        adminRole.setName(RoleNameNormalizer.ADMIN);
+        adminRole.setDescription("Administrador");
+        adminRole = roleRepository.save(adminRole);
+
+        Employee admin = new Employee();
+        admin.setName("Admin ERP");
+        admin.setCpf("00000000000");
+        admin.setEmail(ADMIN_EMAIL);
+        admin.setPassword(passwordEncoder.encode(ADMIN_PASSWORD));
+        admin.setPhone("11999999999");
+        admin.setRole(adminRole);
+        admin.setStatus(true);
+        adminRepositorySave(admin);
+    }
+
+    @Test
+    void shouldLoginReturnCleanAccessTokenAndAllowAuthenticatedRequest() throws Exception {
+        String responseBody = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"admin@erp.test","password":"123456"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.access_token").isString())
+                .andExpect(jsonPath("$.token_type").value("Bearer"))
+                .andExpect(jsonPath("$.employeeId").isNumber())
+                .andExpect(jsonPath("$.role").value("ROLE_ADMIN"))
+                .andExpect(jsonPath("$.name").value("Admin ERP"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode json = objectMapper.readTree(responseBody);
+        String accessToken = json.get("access_token").asText();
+
+        assertThat(accessToken).isNotBlank();
+        assertThat(accessToken).doesNotStartWith("Bearer ");
+
+        mockMvc.perform(get("/categories")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldRejectWrongPasswordWithUnauthorizedJsonWithoutToken() throws Exception {
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"admin@erp.test","password":"senha-errada"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.message").value("E-mail ou senha invalidos."));
+    }
+
+    private void adminRepositorySave(Employee admin) {
+        employeeRepository.save(admin);
+    }
+}

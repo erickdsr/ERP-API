@@ -1,0 +1,24 @@
+package com.example.system_erp.sale.repository;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import com.example.system_erp.sale.entity.SaleItem;
+
+public interface SaleItemRepository extends JpaRepository <SaleItem, Integer> {
+
+    List<SaleItem> findBySaleId(Integer saleId);
+    List<SaleItem> findByProductId(Long productId);
+    List<SaleItem> findBySubtotal(BigDecimal subtotal);
+    long countBySaleIdIn(Collection<Integer> saleIds);
+    long countByProductIdIn(Collection<Long> productIds);
+
+    @Query("select distinct item.sale.id from SaleItem item where item.product.id in :productIds")
+    Set<Integer> findSaleIdsByProductIdIn(@Param("productIds") Collection<Long> productIds);
+
+}

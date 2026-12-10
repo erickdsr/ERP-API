@@ -1,0 +1,73 @@
+package com.example.system_erp.category.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.system_erp.category.dto.CategoryRequest;
+import com.example.system_erp.category.dto.CategoryResponse;
+import com.example.system_erp.category.service.CategoryService;
+import com.example.system_erp.deletion.DeletionReport;
+import com.example.system_erp.deletion.DeletionResult;
+
+import static org.springframework.http.HttpStatus.CREATED;
+import static org.springframework.http.HttpStatus.OK;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/categories")
+@Tag(name = "Categories", description = "Category management endpoints")
+public class CategoryController {
+
+    private final CategoryService categoryService;
+
+    @GetMapping
+    @Operation(summary = "List categories", description = "Returns categories with an optional inactive filter")
+    public List<CategoryResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
+        return categoryService.list(includeInactive);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get category by ID", description = "Returns the category matching the provided identifier")
+    public CategoryResponse getById(@PathVariable Integer id) {
+        return categoryService.findById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(CREATED)
+    @Operation(summary = "Create a category", description = "Creates a category with the supplied details")
+    public CategoryResponse create(@RequestBody @Valid CategoryRequest dto) {
+        return categoryService.create(dto);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update a category", description = "Updates the category for the specified identifier")
+    public CategoryResponse update(@PathVariable Integer id, @RequestBody @Valid CategoryRequest dto) {
+        return categoryService.update(id, dto);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(OK)
+    @Operation(summary = "Delete a category", description = "Deletes or deactivates the category based on its dependencies")
+    public DeletionResult delete(@PathVariable Integer id) {
+        return categoryService.delete(id);
+    }
+
+    @GetMapping("/{id}/deletion-report")
+    @Operation(summary = "Get category deletion report", description = "Returns dependencies affecting category deletion")
+    public DeletionReport getDeletionReport(@PathVariable Integer id) {
+        return categoryService.getDeletionReport(id);
+    }
+}
