@@ -256,12 +256,12 @@ CREATE INDEX IF NOT EXISTS ix_purchase_items_purchase_id ON purchase_items (purc
 CREATE INDEX IF NOT EXISTS ix_purchase_items_product_id ON purchase_items (product_id);
 CREATE INDEX IF NOT EXISTS ix_product_supplier_options_supplier_id ON product_supplier_options (supplier_id);
 
--- Bootstrap access: admin@system-oficina.com / admin123.
+-- Role access: admin@email.com / admin123.
 -- The stored password is BCrypt-encoded; conflicts do not reset an existing password.
 WITH inserted_roles AS (
     INSERT INTO roles (name, description)
     VALUES
-        ('ADMIN', 'Administrador do sistema'),
+        ('ADMIN', 'Administrador'),
         ('MANAGER', 'Gerente'),
         ('SALESPERSON', 'Vendedor'),
         ('STOCK', 'Estoquista'),
@@ -284,15 +284,15 @@ WITH inserted_roles AS (
 ), inserted_admin AS (
     INSERT INTO employees (name, cpf, email, password, role_id, status)
     SELECT
-        'Administrador inicial',
+        'Administrador',
         '00000000000',
-        'admin@system-oficina.com',
+        'admin@email.com',
         '$2a$10$xaEAfVdCUnUgY5rYkq1RBOgoJKzUQBVA4upLNwiuZi/Sd3Ex37i.C',
         admin_role.id,
         true
     FROM admin_role
     WHERE NOT EXISTS (
-        SELECT 1 FROM employees WHERE email = 'admin@system-oficina.com'
+        SELECT 1 FROM employees WHERE email = 'admin@email.com'
     )
     ON CONFLICT DO NOTHING
     RETURNING id
