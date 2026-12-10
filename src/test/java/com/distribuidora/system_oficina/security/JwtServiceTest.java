@@ -30,7 +30,7 @@ class JwtServiceTest {
         JwtDecoder jwtDecoder = NimbusJwtDecoder.withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        JwtService jwtService = new JwtService(jwtEncoder, jwtDecoder, 3_600_000L);
+        JwtService jwtService = new JwtService(jwtEncoder, 3_600_000L);
 
         UserDetails userDetails = User.withUsername("admin@email.com")
                 .password("password")
@@ -44,6 +44,5 @@ class JwtServiceTest {
         assertEquals("ROLE_ADMIN", claims.getClaimAsString("role"));
         assertTrue(claims.getClaimAsStringList("authorities").contains("ROLE_ADMIN"));
         assertTrue(claims.getExpiresAt().isAfter(java.time.Instant.now()));
-        assertTrue(jwtService.isTokenValid(token, userDetails));
     }
 }

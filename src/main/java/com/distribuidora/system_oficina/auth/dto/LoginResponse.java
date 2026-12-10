@@ -1,12 +1,16 @@
 package com.distribuidora.system_oficina.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 public record LoginResponse(
-        @Schema(description = "Access token OAuth2", example = "eyJhbGciOiJSUzI1NiJ9...") String accessToken,
+        @JsonProperty("access_token")
+        @Schema(description = "OAuth2 Bearer access token", example = "eyJhbGciOiJIUzI1NiJ9...") String accessToken,
+        @JsonProperty("token_type")
         @Schema(description = "Tipo do token", example = "Bearer") String tokenType,
-        @Schema(description = "Expiração em milissegundos", example = "86400000") Long expiresIn,
-        @Schema(description = "ID do funcionário") Integer employeeId,
-        @Schema(description = "Papel do usuário") String role,
-        @Schema(description = "Nome do usuário") String name) {
+        @JsonProperty("expires_in")
+        @Schema(description = "Validade do token em segundos", example = "86400") Long expiresIn,
+        @Schema(description = "Employee ID") Integer employeeId,
+        @Schema(description = "User role") String role,
+        @Schema(description = "User name") String name) {
 }

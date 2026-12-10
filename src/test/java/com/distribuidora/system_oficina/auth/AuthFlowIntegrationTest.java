@@ -80,8 +80,8 @@ class AuthFlowIntegrationTest {
                                 {"email":"admin@garageos.test","password":"123456"}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").isString())
-                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.access_token").isString())
+                .andExpect(jsonPath("$.token_type").value("Bearer"))
                 .andExpect(jsonPath("$.employeeId").isNumber())
                 .andExpect(jsonPath("$.role").value("ROLE_ADMIN"))
                 .andExpect(jsonPath("$.name").value("Admin GarageOS"))
@@ -90,7 +90,7 @@ class AuthFlowIntegrationTest {
                 .getContentAsString();
 
         JsonNode json = objectMapper.readTree(responseBody);
-        String accessToken = json.get("accessToken").asText();
+        String accessToken = json.get("access_token").asText();
 
         assertThat(accessToken).isNotBlank();
         assertThat(accessToken).doesNotStartWith("Bearer ");

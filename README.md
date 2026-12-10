@@ -24,12 +24,12 @@ Os módulos Java estão organizados por domínio em `../src/main/java/com/distri
 
 ## Configuração local
 
-Copie `../data/.env.example` para `../data/.env` e defina valores seguros para `JWT_SECRET` e `ADMIN_PASSWORD`.
+Copie `.env.example` para `.env` e defina um `JWT_SECRET` seguro com pelo menos 32 caracteres.
 
 Inicie o PostgreSQL pelo Docker Compose:
 
 ```powershell
-docker compose --env-file data/.env -f data/docker-compose.yml up -d postgres
+docker compose up -d postgres
 ```
 
 Para executar a API localmente, configure no terminal as variáveis de banco e JWT listadas abaixo e execute na raiz do projeto:
@@ -43,10 +43,12 @@ A API fica disponível em `http://localhost:8080`. O Swagger fica em `http://loc
 ## Executar tudo com Docker Compose
 
 ```powershell
-docker compose --env-file data/.env -f data/docker-compose.yml up --build
+docker compose up --build
 ```
 
 Isso inicia a API e o PostgreSQL. O banco usa o volume persistente `postgres_data`.
+
+A API atua como OAuth2 Resource Server e recebe access tokens no cabecalho `Authorization: Bearer <token>`. O endpoint `/auth/login` autentica os usuarios e retorna `access_token`, `token_type` e `expires_in` em formato compativel com resposta OAuth2.
 
 ## Variáveis de ambiente
 
@@ -55,12 +57,8 @@ Isso inicia a API e o PostgreSQL. O banco usa o volume persistente `postgres_dat
 | `SPRING_DATASOURCE_URL` | URL JDBC do PostgreSQL |
 | `SPRING_DATASOURCE_USERNAME` | Usuário do banco |
 | `SPRING_DATASOURCE_PASSWORD` | Senha do banco |
-| `JWT_SECRET` | Chave usada para assinar tokens JWT |
-| `JWT_EXPIRATION` | Validade do token em milissegundos |
-| `ADMIN_EMAIL` | E-mail do administrador inicial |
-| `ADMIN_PASSWORD` | Senha do administrador inicial |
-| `ADMIN_NAME` | Nome do administrador inicial |
-| `ADMIN_PHONE` | Telefone do administrador inicial |
+| `JWT_SECRET` | Segredo HS256 usado para emitir e validar JWT Bearer |
+| `JWT_EXPIRATION` | Validade do access token em milissegundos |
 | `APP_CORS_ALLOWED_ORIGINS` | Origens permitidas para clientes web, separadas por vírgula |
 
 ## Estrutura

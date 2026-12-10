@@ -16,13 +16,14 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.distribuidora.system_oficina.security.JwtAuthenticationFilter;
 import com.distribuidora.system_oficina.security.UserDetailsServiceImpl;
 import com.distribuidora.system_oficina.role.RoleNameNormalizer;
 
@@ -41,7 +42,6 @@ public class SecurityConfig {
     private static final String STOCK = RoleNameNormalizer.STOCK;
     private static final String BUYER = RoleNameNormalizer.BUYER;
 
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UserDetailsServiceImpl userDetailsService;
 
     @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173}")
@@ -53,12 +53,14 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, authException) ->
-                                writeErrorResponse(
-                                        response,
-                                        HttpServletResponse.SC_UNAUTHORIZED,
-                                        "UNAUTHENTICATED",
-                                        "Usuario nao autenticado ou token invalido."))
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setHeader("WWW-Authenticate", "Bearer");
+                            writeErrorResponse(
+                                    response,
+                                    HttpServletResponse.SC_UNAUTHORIZED,
+                                    "UNAUTHENTICATED",
+                                    "Usuario nao autenticado ou token invalido.");
+                        })
                         .accessDeniedHandler((request, response, accessDeniedException) ->
                                 writeErrorResponse(
                                         response,
@@ -66,6 +68,18 @@ public class SecurityConfig {
                                         "ACCESS_DENIED",
                                         "Voce nao possui permissao para executar esta acao.")))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            new BearerTokenAuthenticationEntryPoint().commence(request, response, authException);
+                            if (!response.isCommitted()) {
+                                writeErrorResponse(
+                                        response,
+                                        HttpServletResponse.SC_UNAUTHORIZED,
+                                        "UNAUTHENTICATED",
+                                        "Usuario nao autenticado ou token invalido.");
+                            }
+                        })
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/login", "/auth/login", "/error").permitAll()
@@ -87,7 +101,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/payment-methods", "/payment-methods/**").hasAnyRole(ADMIN, MANAGER, SALESPERSON)
                         .anyRequest().hasRole(ADMIN))
                 .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
@@ -123,6 +136,16 @@ public class SecurityConfig {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder());
         return authProvider;
+    }
+
+    private JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        authoritiesConverter.setAuthoritiesClaimName("authorities");
+        authoritiesConverter.setAuthorityPrefix("");
+
+        JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
+        authenticationConverter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        return authenticationConverter;
     }
 
     private void writeErrorResponse(HttpServletResponse response, int status, String code, String message) throws java.io.IOException {
