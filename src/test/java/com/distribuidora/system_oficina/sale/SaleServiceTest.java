@@ -33,7 +33,6 @@ import com.distribuidora.system_oficina.sale.dto.SalePayment;
 import com.distribuidora.system_oficina.sale.dto.SaleRequest;
 import com.distribuidora.system_oficina.sale.dto.SaleResponse;
 import com.distribuidora.system_oficina.sale.entity.Sale;
-import com.distribuidora.system_oficina.sale.entity.SaleItem;
 import com.distribuidora.system_oficina.sale.enums.SaleStatus;
 import com.distribuidora.system_oficina.sale.mapper.SaleMapper;
 import com.distribuidora.system_oficina.sale.repository.SaleRepository;
@@ -79,15 +78,13 @@ class SaleServiceTest {
         client.setId(1);
         Employee employee = new Employee();
         employee.setId(2);
-        Product product = new Product();
-        product.setId(10);
-        product.setSalePrice(new BigDecimal("10.00"));
+        Product product = product(10L, new BigDecimal("10.00"));
         PaymentMethod paymentMethod = new PaymentMethod();
         paymentMethod.setId(3);
 
         when(clientRepository.findById(1)).thenReturn(Optional.of(client));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
-        when(productRepository.findById(10)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -97,7 +94,7 @@ class SaleServiceTest {
                 .discount(new BigDecimal("2.00"))
                 .notes("Venda teste")
                 .items(List.of(SaleItem.builder()
-                        .productId(10)
+                        .productId(10L)
                         .quantity(2)
                         .unitPrice(new BigDecimal("10.00"))
                         .discount(BigDecimal.ZERO)
@@ -128,15 +125,13 @@ class SaleServiceTest {
         client.setId(1);
         Employee employee = new Employee();
         employee.setId(2);
-        Product product = new Product();
-        product.setId(10);
-        product.setSalePrice(new BigDecimal("15.00"));
+        Product product = product(10L, new BigDecimal("15.00"));
         PaymentMethod paymentMethod = new PaymentMethod();
         paymentMethod.setId(3);
 
         when(clientRepository.findById(1)).thenReturn(Optional.of(client));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
-        when(productRepository.findById(10)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -145,7 +140,7 @@ class SaleServiceTest {
                 .employeeId(2)
                 .discount(new BigDecimal("3.00"))
                 .items(List.of(SaleItem.builder()
-                        .productId(10)
+                        .productId(10L)
                         .quantity(2)
                         .unitPrice(new BigDecimal("15.00"))
                         .discount(BigDecimal.ZERO)
@@ -171,22 +166,20 @@ class SaleServiceTest {
         client.setId(1);
         Employee employee = new Employee();
         employee.setId(2);
-        Product product = new Product();
-        product.setId(10);
-        product.setSalePrice(new BigDecimal("15.00"));
+        Product product = product(10L, new BigDecimal("15.00"));
         PaymentMethod paymentMethod = new PaymentMethod();
         paymentMethod.setId(3);
 
         when(clientRepository.findById(1)).thenReturn(Optional.of(client));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
-        when(productRepository.findById(10)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
                 .discount(BigDecimal.ZERO)
                 .items(List.of(SaleItem.builder()
-                        .productId(10)
+                        .productId(10L)
                         .quantity(2)
                         .unitPrice(new BigDecimal("15.00"))
                         .discount(BigDecimal.ZERO)
@@ -229,11 +222,11 @@ class SaleServiceTest {
         employee.setId(2);
         when(clientRepository.findById(1)).thenReturn(Optional.of(client));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
-        when(productRepository.findById(10)).thenReturn(Optional.empty());
+        when(productRepository.findById(10L)).thenReturn(Optional.empty());
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
                 .employeeId(2)
-                .items(List.of(SaleItem.builder().productId(10).quantity(1).unitPrice(new BigDecimal("10.00")).build()))
+                .items(List.of(SaleItem.builder().productId(10L).quantity(1).unitPrice(new BigDecimal("10.00")).build()))
                 .payments(List.of())
                 .build();
 
@@ -252,13 +245,12 @@ class SaleServiceTest {
         employee.setId(2);
         sale.setEmployee(employee);
 
-        Product product = new Product();
-        product.setId(10);
+        Product product = product(10L, BigDecimal.TEN);
 
-        SaleItem item1 = new SaleItem();
+        com.distribuidora.system_oficina.sale.entity.SaleItem item1 = new com.distribuidora.system_oficina.sale.entity.SaleItem();
         item1.setProduct(product);
         item1.setQuantity(2);
-        SaleItem item2 = new SaleItem();
+        com.distribuidora.system_oficina.sale.entity.SaleItem item2 = new com.distribuidora.system_oficina.sale.entity.SaleItem();
         item2.setProduct(product);
         item2.setQuantity(1);
         sale.setItems(List.of(item1, item2));
@@ -331,6 +323,13 @@ class SaleServiceTest {
 
         // Assert
         assertThat(result.status()).isEqualTo(SaleStatus.CANCELADA);
+    }
+
+    private Product product(Long id, BigDecimal salePrice) {
+        Product product = org.mockito.Mockito.mock(Product.class);
+        org.mockito.Mockito.lenient().when(product.getId()).thenReturn(id);
+        org.mockito.Mockito.lenient().when(product.getSalePrice()).thenReturn(salePrice);
+        return product;
     }
 }
 

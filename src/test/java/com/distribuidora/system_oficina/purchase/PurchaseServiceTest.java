@@ -33,7 +33,6 @@ import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseRequest;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseResponse;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
-import com.distribuidora.system_oficina.purchase.entity.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.enums.PurchaseDeletionAction;
 import com.distribuidora.system_oficina.purchase.enums.Status;
 import com.distribuidora.system_oficina.purchase.mapper.PurchaseMapper;
@@ -83,8 +82,8 @@ class PurchaseServiceTest {
         return new Purchase(null, null, null, null, null, true, null, null, null, new ArrayList<>());
     }
 
-    private PurchaseItem newPurchaseItem() {
-        return new PurchaseItem(null, null, null, null, null, null);
+    private com.distribuidora.system_oficina.purchase.entity.PurchaseItem newPurchaseItem() {
+        return new com.distribuidora.system_oficina.purchase.entity.PurchaseItem(null, null, null, null, null, null);
     }
 
     @Test
@@ -95,12 +94,11 @@ class PurchaseServiceTest {
         supplier.setId(1);
         Employee employee = new Employee();
         employee.setId(2);
-        Product product = new Product();
-        product.setId(10);
+        Product product = product(10L);
 
         when(supplierRepository.findById(1)).thenReturn(Optional.of(supplier));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
-        when(productRepository.findById(10)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PurchaseRequest request = PurchaseRequest.builder()
@@ -108,7 +106,7 @@ class PurchaseServiceTest {
                 .employeeId(2)
                 .notes("Compra teste")
                 .items(List.of(PurchaseItem.builder()
-                        .productId(10)
+                        .productId(10L)
                         .quantity(2)
                         .unitCost(new BigDecimal("10.00"))
                         .build()))
@@ -132,19 +130,18 @@ class PurchaseServiceTest {
         supplier.setId(1);
         Employee employee = new Employee();
         employee.setId(2);
-        Product product = new Product();
-        product.setId(10);
+        Product product = product(10L);
 
         when(supplierRepository.findById(1)).thenReturn(Optional.of(supplier));
         when(employeeRepository.findById(2)).thenReturn(Optional.of(employee));
-        when(productRepository.findById(10)).thenReturn(Optional.of(product));
+        when(productRepository.findById(10L)).thenReturn(Optional.of(product));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PurchaseRequest request = PurchaseRequest.builder()
                 .supplierId(1)
                 .employeeId(2)
                 .items(List.of(PurchaseItem.builder()
-                        .productId(10)
+                        .productId(10L)
                         .quantity(3)
                         .unitCost(new BigDecimal("4.50"))
                         .build()))
@@ -168,11 +165,11 @@ class PurchaseServiceTest {
         employee.setId(2);
         purchase.setEmployee(employee);
 
-        PurchaseItem item1 = newPurchaseItem();
-        item1.setProduct(new Product());
+        com.distribuidora.system_oficina.purchase.entity.PurchaseItem item1 = newPurchaseItem();
+        item1.setProduct(org.mockito.Mockito.mock(Product.class));
         item1.setQuantity(2);
-        PurchaseItem item2 = newPurchaseItem();
-        item2.setProduct(new Product());
+        com.distribuidora.system_oficina.purchase.entity.PurchaseItem item2 = newPurchaseItem();
+        item2.setProduct(org.mockito.Mockito.mock(Product.class));
         item2.setQuantity(1);
         purchase.setItems(List.of(item1, item2));
 
@@ -251,15 +248,14 @@ class PurchaseServiceTest {
     void deletePurchase_pendenteSemMovimentacoes_deveExcluirFisicamente() {
         Supplier supplier = new Supplier();
         supplier.setId(1);
-        Product product = new Product();
-        product.setId(10);
+        Product product = product(10L);
 
         Purchase purchase = newPurchase();
         purchase.setId(1);
         purchase.setSupplier(supplier);
         purchase.setStatus(Status.PENDENTE);
 
-        PurchaseItem item = newPurchaseItem();
+        com.distribuidora.system_oficina.purchase.entity.PurchaseItem item = newPurchaseItem();
         item.setProduct(product);
         item.setPurchase(purchase);
         purchase.setItems(List.of(item));
@@ -274,6 +270,12 @@ class PurchaseServiceTest {
         verify(purchaseRepository).delete(purchase);
         verify(supplierRepository, never()).delete(any());
         verify(productRepository, never()).delete(any());
+    }
+
+    private Product product(Long id) {
+        Product product = org.mockito.Mockito.mock(Product.class);
+        org.mockito.Mockito.lenient().when(product.getId()).thenReturn(id);
+        return product;
     }
 
     @Test

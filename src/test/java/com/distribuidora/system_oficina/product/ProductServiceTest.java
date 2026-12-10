@@ -56,9 +56,7 @@ class ProductServiceTest {
 
     @Test
     void create_devePersistirProdutoMapeado() {
-        Category category = new Category();
-        category.setId(1);
-        category.setName("Peças");
+        Category category = new Category(1, "Peças", null, true, null);
         Supplier supplier = new Supplier();
         supplier.setId(2);
         supplier.setName("Fornecedor A");

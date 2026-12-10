@@ -128,7 +128,7 @@ class SupplierServiceTest {
         verify(deletionService).delete(DeletionResource.SUPPLIER, 1);
     }
 
-    private SupplierRequest.SupplierRequestDTOBuilder validRequest() {
+    private SupplierRequest.SupplierRequestBuilder validRequest() {
         return SupplierRequest.builder()
                 .name("Bosch Brasil")
                 .legalName("Robert Bosch Ltda.")

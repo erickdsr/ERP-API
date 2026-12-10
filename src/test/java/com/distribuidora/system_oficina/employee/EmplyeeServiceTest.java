@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -50,12 +51,21 @@ class EmplyeeServiceTest {
     @Spy
     private EmployeeMapper employeeMapper;
 
-    @Spy
-    @InjectMocks
     private EmployeeValidator employeeValidator;
 
-    @InjectMocks
     private EmployeeService employeeService;
+
+    @BeforeEach
+    void setUp() {
+        employeeValidator = new EmployeeValidator(employeeRepository);
+        employeeService = new EmployeeService(
+                employeeRepository,
+                roleRepository,
+                passwordEncoder,
+                employeeMapper,
+                employeeValidator,
+                deletionService);
+    }
 
     @Test
     @DisplayName("createEmployee com dados válidos deve criar o employee com a role correta")

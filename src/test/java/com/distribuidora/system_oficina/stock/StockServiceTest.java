@@ -59,7 +59,7 @@ class StockServiceTest {
     @DisplayName("registerMovement com ENTRADA deve somar a quantidade ao estoque")
     void registerMovement_entrada_deveSomarQuantidadeAoEstoque() {
         // Arrange
-        Product product = new Product();
+        Product product = product(null);
         Employee employee = new Employee();
         Stock stock = new Stock();
         stock.setQuantity(10);
@@ -82,7 +82,7 @@ class StockServiceTest {
     @DisplayName("registerMovement com SAIDA deve subtrair a quantidade do estoque")
     void registerMovement_saida_deveSubtrairQuantidadeDoEstoque() {
         // Arrange
-        Product product = new Product();
+        Product product = product(null);
         Employee employee = new Employee();
         Stock stock = new Stock();
         stock.setQuantity(10);
@@ -102,7 +102,7 @@ class StockServiceTest {
     @DisplayName("registerMovement com SAIDA deve lançar exceção quando estoque é insuficiente")
     void registerMovement_saidaComEstoqueInsuficiente_deveLancarExcecao() {
         // Arrange
-        Product product = new Product();
+        Product product = product(null);
         Employee employee = new Employee();
         Stock stock = new Stock();
         stock.setQuantity(3);
@@ -120,7 +120,7 @@ class StockServiceTest {
     @DisplayName("registerMovement com AJUSTE deve substituir a quantidade do estoque")
     void registerMovement_ajuste_deveSubstituirQuantidade() {
         // Arrange
-        Product product = new Product();
+        Product product = product(null);
         Employee employee = new Employee();
         Stock stock = new Stock();
         stock.setQuantity(5);
@@ -140,7 +140,7 @@ class StockServiceTest {
     @DisplayName("registerMovement deve lançar exceção quando o estoque do produto não existe")
     void registerMovement_produtoNaoEncontrado_deveLancarExcecao() {
         // Arrange
-        Product product = new Product();
+        Product product = product(null);
         Employee employee = new Employee();
         when(stockRepository.findByProduct(product)).thenReturn(Optional.empty());
 
@@ -159,15 +159,13 @@ class StockServiceTest {
         Stock lowStock = new Stock();
         lowStock.setQuantity(2);
         lowStock.setMinQuantity(5);
-        Product product = new Product();
-        product.setId(10);
+        Product product = product(10L);
         lowStock.setProduct(product);
 
         Stock regularStock = new Stock();
         regularStock.setQuantity(10);
         regularStock.setMinQuantity(5);
-        Product regularProduct = new Product();
-        regularProduct.setId(11);
+        Product regularProduct = product(11L);
         regularStock.setProduct(regularProduct);
 
         when(stockRepository.findLowStock()).thenReturn(List.of(lowStock));
@@ -195,5 +193,11 @@ class StockServiceTest {
 
         // Assert
         assertThat(result).isEmpty();
+    }
+
+    private Product product(Long id) {
+        Product product = org.mockito.Mockito.mock(Product.class);
+        org.mockito.Mockito.lenient().when(product.getId()).thenReturn(id);
+        return product;
     }
 }

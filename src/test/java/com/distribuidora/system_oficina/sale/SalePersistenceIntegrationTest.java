@@ -21,7 +21,7 @@ import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.paymentMethod.entity.PaymentMethod;
 import com.distribuidora.system_oficina.paymentMethod.repository.PaymentMethodRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.product.entity.Unit;
+import com.distribuidora.system_oficina.product.enums.Unit;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
 import com.distribuidora.system_oficina.role.entity.Role;
 import com.distribuidora.system_oficina.role.repository.RoleRepository;
@@ -143,17 +143,24 @@ class SalePersistenceIntegrationTest {
         client.setClientType("PF");
         client = clientRepository.save(client);
 
-        Category category = new Category();
-        category.setName("Categoria Teste Vendas");
+        Category category = new Category(null, "Categoria Teste Vendas", null, true, null);
         category = categoryRepository.save(category);
 
-        Product product = new Product();
-        product.setName("Produto Teste Vendas");
-        product.setCategory(category);
-        product.setUnit(Unit.UN);
-        product.setCostPrice(new BigDecimal("5.00"));
-        product.setSalePrice(new BigDecimal("10.00"));
-        product.setStatus(true);
+        Product product = new Product(
+                null,
+                "Produto Teste Vendas",
+                null,
+                null,
+                null,
+                null,
+                null,
+                category,
+                Unit.UN,
+                new BigDecimal("5.00"),
+                new BigDecimal("10.00"),
+                true,
+                null,
+                null);
         product = productRepository.save(product);
 
         Stock stock = new Stock();
@@ -172,7 +179,7 @@ class SalePersistenceIntegrationTest {
         return new TestData(client, employee, product, paymentMethod, stock);
     }
 
-    private SaleRequest saleRequest(Integer clientId, Integer employeeId, Integer productId, Integer paymentMethodId, int quantity) {
+    private SaleRequest saleRequest(Integer clientId, Integer employeeId, Long productId, Integer paymentMethodId, int quantity) {
         BigDecimal total = BigDecimal.TEN.multiply(BigDecimal.valueOf(quantity));
 
         return SaleRequest.builder()
