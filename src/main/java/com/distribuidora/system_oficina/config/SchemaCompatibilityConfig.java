@@ -82,37 +82,4 @@ public class SchemaCompatibilityConfig {
             jdbcTemplate.execute("CREATE UNIQUE INDEX IF NOT EXISTS uk_products_barcode ON products(barcode) WHERE barcode IS NOT NULL");
         };
     }
-
-    @Bean
-    @Order(3)
-    ApplicationRunner normalizeAutomotiveProductData(JdbcTemplate jdbcTemplate) {
-        return args -> {
-            applyProductBrandAndSupplier(jdbcTemplate, "%pastilha%bosch%", "Bosch", "Bosch Brasil");
-            applyProductBrandAndSupplier(jdbcTemplate, "%filtro%mahle%", "Mahle", "Mahle Metal Leve");
-            applyProductBrandAndSupplier(jdbcTemplate, "%correia%continental%", "Continental", "Continental");
-            applyProductBrandAndSupplier(jdbcTemplate, "%rolamento%skf%", "SKF", "SKF");
-            applyProductBrandAndSupplier(jdbcTemplate, "%amortecedor%cofap%", "Cofap", "Cofap");
-            applyProductBrandAndSupplier(jdbcTemplate, "%bobina%ngk%", "NGK", "NGK");
-            applyProductBrandAndSupplier(jdbcTemplate, "%sensor%map%", "Delphi", "Delphi Technologies");
-            applyProductBrandAndSupplier(jdbcTemplate, "%disco%freio%", "Fras-le", "Fras-le");
-            applyProductBrandAndSupplier(jdbcTemplate, "%terminal%direcao%", "TRW", "TRW");
-            applyProductBrandAndSupplier(jdbcTemplate, "%terminal%direção%", "TRW", "TRW");
-            applyProductBrandAndSupplier(jdbcTemplate, "%oleo%lubrax%", "Lubrax", "Lubrax Distribuidora");
-            applyProductBrandAndSupplier(jdbcTemplate, "%óleo%lubrax%", "Lubrax", "Lubrax Distribuidora");
-            jdbcTemplate.execute("UPDATE products SET brand = 'Nao definida' WHERE brand IS NULL OR TRIM(brand) = '' OR LOWER(brand) IN ('oleo', 'óleo', 'filtro', 'freio', 'motor')");
-            jdbcTemplate.execute("UPDATE products SET supplier_id = primary_supplier_id WHERE supplier_id IS NULL AND primary_supplier_id IS NOT NULL");
-        };
-    }
-
-    private void applyProductBrandAndSupplier(JdbcTemplate jdbcTemplate, String productNamePattern, String brand, String supplierName) {
-        jdbcTemplate.update("""
-                UPDATE products
-                SET brand = ?,
-                    supplier_id = suppliers.id,
-                    primary_supplier_id = suppliers.id
-                FROM suppliers
-                WHERE LOWER(products.name) LIKE LOWER(?)
-                    AND (suppliers.name = ? OR suppliers.trade_name = ?)
-                """, brand, productNamePattern, supplierName, supplierName);
-    }
 }
