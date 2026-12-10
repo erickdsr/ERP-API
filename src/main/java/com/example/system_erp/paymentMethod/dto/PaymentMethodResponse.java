@@ -1,0 +1,13 @@
+package com.example.system_erp.paymentMethod.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Builder;
+
+@Builder
+public record PaymentMethodResponse(
+        @Schema(description = "Payment method identifier")
+        Integer id,
+
+        @Schema(description = "Payment method name")
+        String name) {
+}

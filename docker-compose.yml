@@ -1,10 +1,10 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: system_oficina-postgres
+    container_name: system_erp-postgres
 
     environment:
-      POSTGRES_DB: system_oficina
+      POSTGRES_DB: system_erp
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
 
@@ -12,13 +12,13 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d system_oficina"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d system_erp"]
       interval: 10s
       timeout: 5s
       retries: 5
 
     networks:
-      - system_oficina-network
+      - system_erp-network
 
 
   backend:
@@ -26,33 +26,33 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    container_name: system_oficina-backend
+    container_name: system_erp-backend
 
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/system_oficina
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/system_erp
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
-      ADMIN_EMAIL: ${ADMIN_EMAIL}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
-      ADMIN_PHONE: ${ADMIN_PHONE:-11999999999}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: file:/app/data/schema.sql
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173}
 
     ports:
       - "8080:8080"
+
+    volumes:
+      - ./data:/app/data:ro
 
     depends_on:
       postgres:
         condition: service_healthy
 
     networks:
-      - system_oficina-network
+      - system_erp-network
 volumes:
   postgres_data:
 
 
 networks:
-  system_oficina-network:
+  system_erp-network:
     driver: bridge

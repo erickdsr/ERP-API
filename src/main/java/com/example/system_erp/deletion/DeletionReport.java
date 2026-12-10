@@ -1,0 +1,11 @@
+package com.example.system_erp.deletion;
+
+import java.util.Map;
+
+public record DeletionReport(
+        String entity,
+        Long id,
+        boolean hasDependencies,
+        boolean physicalDeletionAllowed,
+        Map<String, Long> dependencies) {
+}

@@ -1,0 +1,113 @@
+package com.example.system_erp.sale.service;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.system_erp.client.entity.Client;
+import com.example.system_erp.client.repository.ClientRepository;
+import com.example.system_erp.employee.entity.Employee;
+import com.example.system_erp.employee.repository.EmployeeRepository;
+import com.example.system_erp.paymentMethod.entity.PaymentMethod;
+import com.example.system_erp.paymentMethod.repository.PaymentMethodRepository;
+import com.example.system_erp.product.entity.Product;
+import com.example.system_erp.product.repository.ProductRepository;
+import com.example.system_erp.sale.dto.SalePayment;
+import com.example.system_erp.sale.dto.SaleRequest;
+import com.example.system_erp.sale.dto.SaleResponse;
+import com.example.system_erp.sale.entity.Sale;
+import com.example.system_erp.sale.entity.SaleItem;
+import com.example.system_erp.sale.entity.SalePayments;
+import com.example.system_erp.sale.enums.SaleStatus;
+import com.example.system_erp.sale.exception.SaleNotFoundException;
+import com.example.system_erp.sale.exception.SaleRelatedEntityNotFoundException;
+import com.example.system_erp.sale.mapper.SaleMapper;
+import com.example.system_erp.sale.repository.SaleRepository;
+import com.example.system_erp.sale.validator.SaleValidator;
+import com.example.system_erp.stock.enums.StockMovementType;
+import com.example.system_erp.stock.service.StockService;
+
+@Service
+@RequiredArgsConstructor
+public class SaleService {
+
+    private final SaleRepository saleRepository;
+    private final ClientRepository clientRepository;
+    private final EmployeeRepository employeeRepository;
+    private final ProductRepository productRepository;
+    private final PaymentMethodRepository paymentMethodRepository;
+    private final StockService stockService;
+    private final SaleMapper saleMapper;
+    private final SaleValidator saleValidator;
+
+    @Transactional
+    public SaleResponse create(SaleRequest dto) {
+        Client client = clientRepository.findById(dto.clientId())
+                .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Cliente", dto.clientId()));
+        Employee employee = employeeRepository.findById(dto.employeeId())
+                .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Funcionário", dto.employeeId()));
+        Sale sale = saleMapper.toEntity(dto, client, employee);
+        List<SaleItem> items = new ArrayList<>();
+        List<SalePayments> payments = new ArrayList<>();
+        BigDecimal itemsTotal = BigDecimal.ZERO;
+
+        for (com.example.system_erp.sale.dto.SaleItem itemDto : dto.items()) {
+            Product product = productRepository.findById(itemDto.productId())
+                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Produto", itemDto.productId()));
+            SaleItem saleItem = saleMapper.toItemEntity(sale, product, itemDto);
+            items.add(saleItem);
+            itemsTotal = itemsTotal.add(saleItem.getSubtotal());
+        }
+
+        for (SalePayment payment : dto.payments()) {
+            PaymentMethod method = paymentMethodRepository.findById(payment.paymentMethodId())
+                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Método de pagamento", payment.paymentMethodId()));
+            payments.add(saleMapper.toPaymentEntity(sale, method, payment));
+        }
+
+        saleValidator.validateTotals(itemsTotal, sale.getDiscount(), payments.stream().map(SalePayments::getAmount).toList());
+        sale.setTotal(itemsTotal.subtract(sale.getDiscount()));
+        sale.setItems(items);
+        sale.setPayments(payments);
+        return saleMapper.toResponse(saleRepository.save(sale));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SaleResponse> list() {
+        return saleRepository.findAll().stream().map(saleMapper::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public SaleResponse findById(Integer id) {
+        return saleMapper.toResponse(findSale(id));
+    }
+
+    @Transactional
+    public SaleResponse finalize(Integer id) {
+        Sale sale = findSale(id);
+        saleValidator.validateCanFinalize(sale);
+        if (sale.getItems() != null) {
+            for (SaleItem item : sale.getItems()) {
+                stockService.registerMovement(item.getProduct(), sale.getEmployee(), StockMovementType.SAIDA,
+                        item.getQuantity(), "Venda #" + sale.getId());
+            }
+        }
+        sale.setStatus(SaleStatus.FINALIZADA);
+        return saleMapper.toResponse(saleRepository.save(sale));
+    }
+
+    @Transactional
+    public SaleResponse cancel(Integer id) {
+        Sale sale = findSale(id);
+        saleValidator.validateCanCancel(sale);
+        sale.setStatus(SaleStatus.CANCELADA);
+        return saleMapper.toResponse(saleRepository.save(sale));
+    }
+
+    private Sale findSale(Integer id) {
+        return saleRepository.findById(id).orElseThrow(() -> new SaleNotFoundException(id));
+    }
+}
