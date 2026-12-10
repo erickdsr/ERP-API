@@ -2,7 +2,6 @@ package com.distribuidora.system_oficina.stock.mapper;
 
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.stock.dto.StockMovement;
 import com.distribuidora.system_oficina.stock.dto.StockRequest;
 import com.distribuidora.system_oficina.stock.dto.StockResponse;
 import com.distribuidora.system_oficina.stock.entity.Stock;
@@ -53,8 +52,8 @@ public class StockMapper {
         return new StockMovement(null, product, employee, type, trimToNull(reason), quantity, previousBalance, currentBalance, null);
     }
 
-    public StockMovement toMovementResponse(StockMovement movement) {
-        return StockMovement.builder()
+    public com.distribuidora.system_oficina.stock.dto.StockMovement toMovementResponse(StockMovement movement) {
+        return com.distribuidora.system_oficina.stock.dto.StockMovement.builder()
                 .id(movement.getId())
                 .product(movement.getProduct() == null ? null : movement.getProduct().getId())
                 .employee(movement.getEmployee() == null ? null : movement.getEmployee().getId())

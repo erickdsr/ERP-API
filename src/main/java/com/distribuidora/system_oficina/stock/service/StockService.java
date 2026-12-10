@@ -4,7 +4,6 @@ import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.exception.ProductNotFoundException;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.stock.dto.StockMovement;
 import com.distribuidora.system_oficina.stock.dto.StockRequest;
 import com.distribuidora.system_oficina.stock.dto.StockResponse;
 import com.distribuidora.system_oficina.stock.entity.Stock;
@@ -61,12 +60,12 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockMovement> listMovements() {
+    public List<com.distribuidora.system_oficina.stock.dto.StockMovement> listMovements() {
         return stockMovementRepository.findAll().stream().map(stockMapper::toMovementResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<StockMovement> listMovementsByProduct(Long productId) {
+    public List<com.distribuidora.system_oficina.stock.dto.StockMovement> listMovementsByProduct(Long productId) {
         return stockMovementRepository.findByProductId(productId).stream()
                 .map(stockMapper::toMovementResponse)
                 .toList();

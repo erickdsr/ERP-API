@@ -4,7 +4,6 @@ import com.distribuidora.system_oficina.client.entity.Client;
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.paymentMethod.entity.PaymentMethod;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.sale.dto.SaleItem;
 import com.distribuidora.system_oficina.sale.dto.SalePayment;
 import com.distribuidora.system_oficina.sale.dto.SaleRequest;
 import com.distribuidora.system_oficina.sale.dto.SaleResponse;
@@ -30,7 +29,10 @@ public class SaleMapper {
         return sale;
     }
 
-    public SaleItem toItemEntity(Sale sale, Product product, SaleItem dto) {
+    public SaleItem toItemEntity(
+            Sale sale,
+            Product product,
+            com.distribuidora.system_oficina.sale.dto.SaleItem dto) {
         BigDecimal discount = dto.discount() == null ? BigDecimal.ZERO : dto.discount();
         BigDecimal unitPrice = product.getSalePrice();
         BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(dto.quantity())).subtract(discount);
@@ -53,8 +55,8 @@ public class SaleMapper {
     }
 
     public SaleResponse toResponse(Sale sale) {
-        List<SaleItem> items = sale.getItems() == null ? List.of() : sale.getItems().stream()
-                .map(item -> SaleItem.builder()
+        List<com.distribuidora.system_oficina.sale.dto.SaleItem> items = sale.getItems() == null ? List.of() : sale.getItems().stream()
+                .map(item -> com.distribuidora.system_oficina.sale.dto.SaleItem.builder()
                         .productId(item.getProduct() == null ? null : item.getProduct().getId())
                         .quantity(item.getQuantity())
                         .unitPrice(item.getUnitPrice())

@@ -8,7 +8,6 @@ import com.distribuidora.system_oficina.paymentMethod.entity.PaymentMethod;
 import com.distribuidora.system_oficina.paymentMethod.repository.PaymentMethodRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.sale.dto.SaleItem;
 import com.distribuidora.system_oficina.sale.dto.SalePayment;
 import com.distribuidora.system_oficina.sale.dto.SaleRequest;
 import com.distribuidora.system_oficina.sale.dto.SaleResponse;
@@ -54,12 +53,12 @@ public class SaleService {
         List<SalePayments> payments = new ArrayList<>();
         BigDecimal itemsTotal = BigDecimal.ZERO;
 
-        for (SaleItem item : dto.items()) {
-            Product product = productRepository.findById(item.productId())
-                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Produto", item.productId()));
-            SaleItem item = saleMapper.toItemEntity(sale, product, item);
-            items.add(item);
-            itemsTotal = itemsTotal.add(item.getSubtotal());
+        for (com.distribuidora.system_oficina.sale.dto.SaleItem itemDto : dto.items()) {
+            Product product = productRepository.findById(itemDto.productId())
+                    .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Produto", itemDto.productId()));
+            SaleItem saleItem = saleMapper.toItemEntity(sale, product, itemDto);
+            items.add(saleItem);
+            itemsTotal = itemsTotal.add(saleItem.getSubtotal());
         }
 
         for (SalePayment payment : dto.payments()) {

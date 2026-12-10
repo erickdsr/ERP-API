@@ -11,7 +11,7 @@ public interface SalePaymentsRepository extends JpaRepository <SalePayments, Int
     
 
     List <SalePayments> findBySaleId(Integer saleId);
-    List <SalePayments> findByPaymentMethodId_Id(Integer Id);
+    List<SalePayments> findAllByPaymentMethod_Id(Integer paymentMethodId);
     List <SalePayments> findByAmount(BigDecimal amount);
     long countBySaleIdIn(Collection<Integer> saleIds);
 }

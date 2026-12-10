@@ -2,7 +2,6 @@ package com.distribuidora.system_oficina.purchase.mapper;
 
 import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.product.entity.Product;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseRequest;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseResponse;
 import com.distribuidora.system_oficina.purchase.entity.Purchase;
@@ -31,13 +30,16 @@ public class PurchaseMapper {
                 new ArrayList<>());
     }
 
-    public PurchaseItem toItemEntity(PurchaseItem dto, Product product, Purchase purchase) {
+    public PurchaseItem toItemEntity(
+            com.distribuidora.system_oficina.purchase.dto.PurchaseItem dto,
+            Product product,
+            Purchase purchase) {
         BigDecimal subtotal = BigDecimal.valueOf(dto.quantity()).multiply(dto.unitCost());
         return new PurchaseItem(null, purchase, product, dto.quantity(), dto.unitCost(), subtotal);
     }
 
     public PurchaseResponse toResponse(Purchase purchase) {
-        List<PurchaseItem> items = purchase.getItems() == null
+        List<com.distribuidora.system_oficina.purchase.dto.PurchaseItem> items = purchase.getItems() == null
                 ? List.of()
                 : purchase.getItems().stream().map(this::toItemResponse).toList();
 
@@ -57,8 +59,8 @@ public class PurchaseMapper {
                 .build();
     }
 
-    private PurchaseItem toItemResponse(PurchaseItem item) {
-        return PurchaseItem.builder()
+    private com.distribuidora.system_oficina.purchase.dto.PurchaseItem toItemResponse(PurchaseItem item) {
+        return com.distribuidora.system_oficina.purchase.dto.PurchaseItem.builder()
                 .productId(item.getProduct() == null ? null : item.getProduct().getId())
                 .quantity(item.getQuantity())
                 .unitCost(item.getUnitCost())

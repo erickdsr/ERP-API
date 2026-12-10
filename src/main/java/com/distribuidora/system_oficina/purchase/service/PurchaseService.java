@@ -10,7 +10,6 @@ import com.distribuidora.system_oficina.employee.entity.Employee;
 import com.distribuidora.system_oficina.employee.repository.EmployeeRepository;
 import com.distribuidora.system_oficina.product.entity.Product;
 import com.distribuidora.system_oficina.product.repository.ProductRepository;
-import com.distribuidora.system_oficina.purchase.dto.PurchaseItem;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseDeletionResponse;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseRequest;
 import com.distribuidora.system_oficina.purchase.dto.PurchaseResponse;
@@ -53,7 +52,7 @@ public class PurchaseService {
         Purchase purchase = purchaseMapper.toEntity(dto, supplier, employee);
         BigDecimal totalGeral = BigDecimal.ZERO;
 
-        for (PurchaseItem itemDto : dto.items()) {
+        for (com.distribuidora.system_oficina.purchase.dto.PurchaseItem itemDto : dto.items()) {
             Product product = findProduct(itemDto.productId());
             PurchaseItem purchaseItem = purchaseMapper.toItemEntity(itemDto, product, purchase);
             purchase.getItems().add(purchaseItem);
