@@ -11,8 +11,8 @@
 	<groupId>com.erp</groupId>
 	<artifactId>api</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>ERP API</name>
+	<description>API REST para gestão de cadastros, estoque, compras e vendas.</description>
 	<url/>
 	<licenses>
 		<license/>

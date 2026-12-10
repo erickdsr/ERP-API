@@ -1,4 +1,4 @@
--- PostgreSQL 17 schema for system_oficina.
+-- PostgreSQL 17 schema for the ERP API.
 -- This file defines the PostgreSQL schema and required initial lookup data.
 
 BEGIN;
