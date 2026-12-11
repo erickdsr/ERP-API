@@ -16,6 +16,7 @@ public class AuthMapper {
                 Math.max(1, (expiresInMs + 999) / 1000),
                 employee.getId(),
                 RoleNameNormalizer.authority(employee.getRole().getName()),
-                employee.getName());
+                employee.getName(),
+                employee.isOwner());
     }
 }

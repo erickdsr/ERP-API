@@ -5,7 +5,7 @@ import java.util.Locale;
 
 public final class RoleNameNormalizer {
 
-    public static final String ADMIN = "ADMIN";
+    public static final String FINANCIAL = "FINANCIAL";
     public static final String MANAGER = "MANAGER";
     public static final String SALESPERSON = "SALESPERSON";
     public static final String STOCK = "STOCK";
@@ -28,7 +28,7 @@ public final class RoleNameNormalizer {
                 .trim();
 
         return switch (normalized) {
-            case "admin", "administrador", "administrador do sistema" -> ADMIN;
+            case "financial", "financeiro" -> FINANCIAL;
             case "manager", "gerente" -> MANAGER;
             case "salesperson", "sales person", "seller", "vendedor" -> SALESPERSON;
             case "stock", "stockkeeper", "estoque", "estoquista" -> STOCK;

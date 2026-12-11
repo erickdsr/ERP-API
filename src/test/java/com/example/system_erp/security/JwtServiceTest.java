@@ -35,15 +35,16 @@ class JwtServiceTest {
 
         UserDetails userDetails = User.withUsername("admin@email.com")
                 .password("password")
-                .authorities("ROLE_ADMIN")
+                .authorities("ROLE_MANAGER")
                 .build();
 
-        String token = jwtService.generateToken(userDetails);
+        String token = jwtService.generateToken(userDetails, 42);
         Jwt claims = jwtDecoder.decode(token);
 
         assertEquals("admin@email.com", claims.getSubject());
-        assertEquals("ROLE_ADMIN", claims.getClaimAsString("role"));
-        assertTrue(claims.getClaimAsStringList("authorities").contains("ROLE_ADMIN"));
+        assertEquals("42", claims.getClaimAsString("employee_id"));
+        assertEquals("ROLE_MANAGER", claims.getClaimAsString("role"));
+        assertTrue(claims.getClaimAsStringList("authorities").contains("ROLE_MANAGER"));
         assertTrue(claims.getExpiresAt().isAfter(java.time.Instant.now()));
     }
 }

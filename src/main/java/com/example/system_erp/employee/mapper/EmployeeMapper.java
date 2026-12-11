@@ -37,6 +37,7 @@ public class EmployeeMapper {
                 .phone(employee.getPhone())
                 .roleName(employee.getRole() == null ? null : employee.getRole().getName())
                 .status(employee.getStatus())
+                .owner(employee.isOwner())
                 .createdAt(employee.getCreatedAt())
                 .updatedAt(employee.getUpdatedAt())
                 .build();

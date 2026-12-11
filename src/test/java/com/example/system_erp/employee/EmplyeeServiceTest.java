@@ -72,14 +72,14 @@ class EmplyeeServiceTest {
     void createEmployee_dadosValidos_deveCriarEmployeeComRoleCorreta() {
         // Arrange
         Role role = new Role(null, null, null, null);
-        role.setName("ADMIN");
+        role.setName("FINANCIAL");
 
         EmployeeRequest request = EmployeeRequest.builder()
                 .name("João")
                 .cpf("12345678901")
                 .email("joao@email.com")
                 .password("123456")
-                .roleName("ADMIN")
+                .roleName("FINANCIAL")
                 .phone("11999999999")
                 .status(true)
                 .build();
@@ -92,7 +92,7 @@ class EmplyeeServiceTest {
         EmployeeResponse result = employeeService.create(request);
 
         // Assert
-        assertThat(result.roleName()).isEqualTo("ADMIN");
+        assertThat(result.roleName()).isEqualTo("FINANCIAL");
         assertThat(result.name()).isEqualTo("João");
         verify(employeeRepository).save(any(Employee.class));
     }
@@ -102,7 +102,7 @@ class EmplyeeServiceTest {
     void createEmployee_roleNaoEncontrada_deveLancarExcecao() {
         // Arrange
         EmployeeRequest request = EmployeeRequest.builder()
-                .roleName("ADMIN")
+                .roleName("FINANCIAL")
                 .password("123456")
                 .name("João")
                 .build();
@@ -138,19 +138,19 @@ class EmplyeeServiceTest {
         existing.setStatus(true);
 
         Role role = new Role(null, null, null, null);
-        role.setName("ADMIN");
+        role.setName("FINANCIAL");
 
         EmployeeRequest request = EmployeeRequest.builder()
                 .name("Novo")
                 .cpf("12345678901")
                 .email("novo@email.com")
                 .password("123456")
-                .roleName("ADMIN")
+                .roleName("FINANCIAL")
                 .phone("11999999999")
                 .status(false)
                 .build();
 
-        when(employeeRepository.findById(1)).thenReturn(Optional.of(existing));
+        when(employeeRepository.findByIdForUpdate(1)).thenReturn(Optional.of(existing));
         when(roleRepository.findAll()).thenReturn(List.of(role));
         when(passwordEncoder.encode("123456")).thenReturn("encoded-password");
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -161,7 +161,7 @@ class EmplyeeServiceTest {
         // Assert
         assertThat(result.name()).isEqualTo("Novo");
         assertThat(result.email()).isEqualTo("novo@email.com");
-        assertThat(result.roleName()).isEqualTo("ADMIN");
+        assertThat(result.roleName()).isEqualTo("FINANCIAL");
         assertThat(result.status()).isFalse();
     }
 
@@ -191,7 +191,7 @@ class EmplyeeServiceTest {
                 .status(true)
                 .build();
 
-        when(employeeRepository.findById(1)).thenReturn(Optional.of(existing));
+        when(employeeRepository.findByIdForUpdate(1)).thenReturn(Optional.of(existing));
         when(roleRepository.findAll()).thenReturn(List.of(role));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -202,30 +202,4 @@ class EmplyeeServiceTest {
         verify(passwordEncoder, never()).encode(any());
     }
 
-    @Test
-    @DisplayName("updateEmployee nao deve desativar o ultimo administrador ativo")
-    void updateEmployee_ultimoAdminAtivo_deveBloquearDesativacao() {
-        Role adminRole = new Role(null, null, null, null);
-        adminRole.setName("ADMIN");
-
-        Employee existing = new Employee();
-        existing.setId(1);
-        existing.setRole(adminRole);
-        existing.setStatus(true);
-
-        EmployeeRequest request = EmployeeRequest.builder()
-                .name("Admin")
-                .cpf("12345678901")
-                .email("admin@email.com")
-                .roleName("ADMIN")
-                .status(false)
-                .build();
-
-        when(employeeRepository.findById(1)).thenReturn(Optional.of(existing));
-        when(roleRepository.findAll()).thenReturn(List.of(adminRole));
-        when(employeeRepository.countByRoleAndStatus(adminRole, true)).thenReturn(1L);
-
-        assertThrows(ResponseStatusException.class, () -> employeeService.update(1, request));
-        verify(employeeRepository, never()).save(any(Employee.class));
-    }
 }

@@ -49,6 +49,7 @@ public class EmployeeService {
     public EmployeeResponse create(EmployeeRequest dto) {
         employeeValidator.validatePasswordForCreate(dto.password());
         Role role = findRoleByName(dto.roleName());
+        employeeValidator.validateManagement(null, role, null);
         Employee employee = employeeMapper.toEntity(dto, role, passwordEncoder.encode(dto.password()));
         employeeValidator.validateUniqueIdentity(employee);
         return employeeMapper.toResponse(employeeRepository.save(employee));
@@ -56,9 +57,9 @@ public class EmployeeService {
 
     @Transactional
     public EmployeeResponse update(Integer id, EmployeeRequest dto) {
-        Employee existing = findEmployee(id);
+        Employee existing = employeeRepository.findByIdForUpdate(id).orElseThrow(() -> new EmployeeNotFoundException(id));
         Role role = findRoleByName(dto.roleName());
-        employeeValidator.validateCanChangeRoleOrStatus(existing, role, dto.status());
+        employeeValidator.validateManagement(existing, role, dto.status());
         employeeValidator.validatePasswordForUpdate(dto.password());
         String encodedPassword = hasText(dto.password()) ? passwordEncoder.encode(dto.password()) : null;
         employeeMapper.updateEntity(existing, dto, role, encodedPassword);
@@ -68,8 +69,8 @@ public class EmployeeService {
 
     @Transactional
     public DeletionResult delete(Integer id) {
-        Employee employee = findEmployee(id);
-        employeeValidator.validateCanChangeRoleOrStatus(employee, null, false);
+        Employee employee = employeeRepository.findByIdForUpdate(id).orElseThrow(() -> new EmployeeNotFoundException(id));
+        employeeValidator.validateManagement(employee, null, false);
         return deletionService.delete(DeletionResource.EMPLOYEE, id);
     }
 

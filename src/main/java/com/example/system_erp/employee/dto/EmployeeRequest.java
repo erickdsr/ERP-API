@@ -29,7 +29,7 @@ public record EmployeeRequest(
 
         @NotBlank
         @Size(max = 254)
-        @Schema(description = "Nome do perfil", example = "ADMIN")
+        @Schema(description = "Nome do perfil", example = "MANAGER")
         String roleName,
 
         @Size(max = 20)

@@ -2,8 +2,12 @@ package com.example.system_erp.employee.validator;
 
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.system_erp.employee.entity.Employee;
 import com.example.system_erp.employee.exception.DuplicateEmployeeValueException;
@@ -35,21 +39,21 @@ public class EmployeeValidator {
         validateUniqueIdentity(employee, employee.getId());
     }
 
-    public void validateCanChangeRoleOrStatus(Employee employee, Role nextRole, Boolean nextStatus) {
-        Role currentRole = employee.getRole();
-        if (currentRole == null || !isAdmin(currentRole)) {
+    public void validateManagement(Employee employee, Role nextRole, Boolean nextStatus) {
+        boolean ownerTarget = employee != null && employee.isOwner();
+        boolean managerTarget = employee != null && isManager(employee.getRole());
+        if (!ownerTarget && !managerTarget && !isManager(nextRole)) {
             return;
         }
 
-        boolean remainsAdmin = nextRole != null && isAdmin(nextRole);
-        boolean remainsActive = nextStatus == null || Boolean.TRUE.equals(nextStatus);
-        if (remainsAdmin && remainsActive) {
-            return;
+        if (!isAuthenticatedOwner(ownerTarget ? employee : null)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Somente o proprietário pode gerenciar contas de gerente.");
         }
 
-        if (employeeRepository.countByRoleAndStatus(currentRole, true) <= 1) {
+        if (ownerTarget && (!isManager(nextRole) || Boolean.FALSE.equals(nextStatus))) {
             throw new EmployeeBusinessRuleException(
-                    "O ultimo administrador ativo nao pode ser removido ou desativado.");
+                    "O proprietário deve permanecer ativo com o perfil de gerente.");
         }
     }
 
@@ -72,7 +76,27 @@ public class EmployeeValidator {
         }
     }
 
-    private boolean isAdmin(Role role) {
-        return RoleNameNormalizer.normalize(role.getName()).equals(RoleNameNormalizer.ADMIN);
+    private boolean isAuthenticatedOwner(Employee target) {
+        if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken authentication)) {
+            return false;
+        }
+
+        String employeeId = authentication.getToken().getClaimAsString("employee_id");
+        if (employeeId == null) {
+            return false;
+        }
+
+        Employee actor = target == null
+                ? employeeRepository.findByEmail(authentication.getName()).orElse(null)
+                : target;
+        return actor != null
+                && employeeId.equals(actor.getId().toString())
+                && actor.isOwner()
+                && Boolean.TRUE.equals(actor.getStatus())
+                && isManager(actor.getRole());
+    }
+
+    private boolean isManager(Role role) {
+        return role != null && RoleNameNormalizer.MANAGER.equals(RoleNameNormalizer.normalize(role.getName()));
     }
 }

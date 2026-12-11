@@ -28,9 +28,9 @@ class CategorySecurityTest {
     private CategoryService categoryService;
 
     @Test
-    void shouldAllowAdminToDeleteCategory() throws Exception {
+    void shouldAllowManagerToDeleteCategory() throws Exception {
         mockMvc.perform(delete("/categories/{id}", 1)
-                .with(user("admin@email.com").roles("ADMIN")))
+                .with(user("manager@email.com").roles("MANAGER")))
                 .andExpect(status().isOk());
 
         verify(categoryService).delete(1);
@@ -46,7 +46,7 @@ class CategorySecurityTest {
     @Test
     void shouldSoftDeleteWhenCategoryHasProducts() throws Exception {
         mockMvc.perform(delete("/categories/{id}", 10)
-                        .with(user("admin@email.com").roles("ADMIN")))
+                        .with(user("manager@email.com").roles("MANAGER")))
                 .andExpect(status().isOk());
 
         verify(categoryService).delete(10);

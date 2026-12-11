@@ -71,6 +71,28 @@ No Windows PowerShell, use `./mvnw.cmd spring-boot:run`.
 
 Após autenticar, envie o token retornado como `Authorization: Bearer <token>` nas chamadas protegidas. O endpoint de login retorna `access_token`, `token_type` e `expires_in`.
 
+## Perfis e gerente proprietário
+
+Os perfis são `MANAGER`, `SALESPERSON`, `STOCK`, `BUYER` e `FINANCIAL`.
+`FINANCIAL` está disponível no cadastro de funcionários. As permissões
+financeiras serão definidas com os endpoints do módulo.
+
+`owner` pertence à conta de um gerente e aparece no login e nas respostas de
+funcionários. Gerentes administram contas dos demais perfis. Somente o
+proprietário pode criar outro gerente, promover um funcionário a gerente ou
+alterar e excluir contas de gerente. O próprio proprietário pode atualizar seus
+dados, mantendo a conta ativa e o perfil `MANAGER`.
+
+Em um volume novo do Docker Compose, o PostgreSQL executa o script na primeira
+subida. O script cria automaticamente `admin@email.com` como gerente ativo
+com `owner=true` e grava a senha inicial como hash BCrypt. As demais
+contas começam com `owner=false`. Depois do primeiro login, troque a senha do
+proprietário no cadastro de funcionários antes de disponibilizar a API na rede.
+A API também executa o script ao subir. As execuções seguintes preservam a senha.
+
+Bancos que ainda usam a estrutura anterior de perfis exigem uma migração
+separada antes da atualização.
+
 ## Configuração
 
 | Variável | Descrição |

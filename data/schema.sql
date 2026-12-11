@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS employees (
     phone varchar(20),
     role_id integer NOT NULL,
     status boolean NOT NULL DEFAULT true,
+    owner boolean NOT NULL DEFAULT false,
     created_at timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_employees_role FOREIGN KEY (role_id) REFERENCES roles (id),
@@ -238,47 +239,32 @@ CREATE INDEX IF NOT EXISTS ix_purchases_supplier_id ON purchases (supplier_id);
 CREATE INDEX IF NOT EXISTS ix_purchases_employee_id ON purchases (employee_id);
 CREATE INDEX IF NOT EXISTS ix_purchase_items_purchase_id ON purchase_items (purchase_id);
 CREATE INDEX IF NOT EXISTS ix_purchase_items_product_id ON purchase_items (product_id);
--- Role access: admin@email.com / admin123.
--- The stored password is BCrypt-encoded; conflicts do not reset an existing password.
-WITH inserted_roles AS (
-    INSERT INTO roles (name, description)
-    VALUES
-        ('ADMIN', 'Administrador'),
-        ('MANAGER', 'Gerente'),
-        ('SALESPERSON', 'Vendedor'),
-        ('STOCK', 'Estoquista'),
-        ('BUYER', 'Comprador')
-    ON CONFLICT (name) DO NOTHING
-    RETURNING id, name
-), available_roles AS (
-    SELECT id, name FROM inserted_roles
-    UNION ALL
-    SELECT roles.id, roles.name
-    FROM roles
-    WHERE roles.name IN ('ADMIN', 'MANAGER', 'SALESPERSON', 'STOCK', 'BUYER')
-      AND NOT EXISTS (
-          SELECT 1
-          FROM inserted_roles
-          WHERE inserted_roles.name = roles.name
-      )
-), admin_role AS (
-    SELECT id FROM available_roles WHERE name = 'ADMIN'
-), inserted_admin AS (
-    INSERT INTO employees (name, cpf, email, password, role_id, status)
-    SELECT
-        'Administrador',
-        '00000000000',
-        'admin@email.com',
-        '$2a$10$xaEAfVdCUnUgY5rYkq1RBOgoJKzUQBVA4upLNwiuZi/Sd3Ex37i.C',
-        admin_role.id,
-        true
-    FROM admin_role
-    WHERE NOT EXISTS (
-        SELECT 1 FROM employees WHERE email = 'admin@email.com'
-    )
-    ON CONFLICT DO NOTHING
-    RETURNING id
-)
-SELECT id FROM inserted_admin;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS owner boolean NOT NULL DEFAULT false;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_employees_single_owner
+    ON employees (owner) WHERE owner;
+
+INSERT INTO roles (name, description)
+VALUES
+    ('MANAGER', 'Gerente'),
+    ('SALESPERSON', 'Vendedor'),
+    ('STOCK', 'Estoquista'),
+    ('BUYER', 'Comprador'),
+    ('FINANCIAL', 'Financeiro')
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO employees (name, cpf, email, password, role_id, status, owner)
+SELECT
+    'Gerente proprietário',
+    '00000000000',
+    'admin@email.com',
+    '$2a$10$WLu3knGuextq3B8V6cZeguOJhFy4ULKD2waWBpnoTOtZpFSPxwtfa',
+    role.id,
+    true,
+    true
+FROM roles AS role
+WHERE role.name = 'MANAGER'
+  AND NOT EXISTS (SELECT 1 FROM employees WHERE owner)
+ON CONFLICT DO NOTHING;
 
 COMMIT;

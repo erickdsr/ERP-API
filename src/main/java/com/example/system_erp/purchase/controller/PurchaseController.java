@@ -66,7 +66,7 @@ public class PurchaseController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(OK)
-    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @PreAuthorize("hasRole('MANAGER')")
     @Operation(summary = "Delete a purchase", description = "Deletes or deactivates a purchase according to its status and dependencies")
     public PurchaseDeletionResponse delete(@PathVariable Integer id) {
         return purchaseService.delete(id);

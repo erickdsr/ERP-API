@@ -13,6 +13,7 @@ public record EmployeeResponse(
         @Schema(description = "Telefone") String phone,
         @Schema(description = "Nome do perfil") String roleName,
         @Schema(description = "Status ativo") Boolean status,
+        @Schema(description = "Gerente proprietário") boolean owner,
         @Schema(description = "Data de criação") Instant createdAt,
         @Schema(description = "Data de atualização") Instant updatedAt) {
 }

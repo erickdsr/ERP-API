@@ -36,7 +36,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private static final String ADMIN = RoleNameNormalizer.ADMIN;
     private static final String MANAGER = RoleNameNormalizer.MANAGER;
     private static final String SALESPERSON = RoleNameNormalizer.SALESPERSON;
     private static final String STOCK = RoleNameNormalizer.STOCK;
@@ -85,21 +84,21 @@ public class SecurityConfig {
                         .requestMatchers("/login", "/auth/login", "/error").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/employees", "/employees/**").hasRole(ADMIN)
-                        .requestMatchers(HttpMethod.GET, "/clients", "/clients/**").hasAnyRole(ADMIN, MANAGER, SALESPERSON)
-                        .requestMatchers("/clients", "/clients/**").hasAnyRole(ADMIN, MANAGER, SALESPERSON)
-                        .requestMatchers(HttpMethod.GET, "/suppliers", "/suppliers/**").hasAnyRole(ADMIN, MANAGER, STOCK, BUYER)
-                        .requestMatchers("/suppliers", "/suppliers/**").hasAnyRole(ADMIN, MANAGER, STOCK, BUYER)
-                        .requestMatchers(HttpMethod.GET, "/categories", "/categories/**").hasAnyRole(ADMIN, MANAGER, STOCK)
-                        .requestMatchers("/categories", "/categories/**").hasAnyRole(ADMIN, MANAGER)
-                        .requestMatchers(HttpMethod.GET, "/products", "/products/**").hasAnyRole(ADMIN, MANAGER, SALESPERSON, STOCK, BUYER)
-                        .requestMatchers("/products", "/products/**").hasAnyRole(ADMIN, MANAGER, STOCK)
-                        .requestMatchers(HttpMethod.GET, "/stock", "/stock/**").hasAnyRole(ADMIN, MANAGER, STOCK, BUYER)
-                        .requestMatchers("/stock", "/stock/**").hasAnyRole(ADMIN, MANAGER, STOCK)
-                        .requestMatchers("/purchases", "/purchases/**").hasAnyRole(ADMIN, MANAGER, STOCK, BUYER)
-                        .requestMatchers("/sales", "/sales/**").hasAnyRole(ADMIN, MANAGER, SALESPERSON)
-                        .requestMatchers(HttpMethod.GET, "/payment-methods", "/payment-methods/**").hasAnyRole(ADMIN, MANAGER, SALESPERSON)
-                        .anyRequest().hasRole(ADMIN))
+                        .requestMatchers("/employees", "/employees/**").hasRole(MANAGER)
+                        .requestMatchers(HttpMethod.GET, "/clients", "/clients/**").hasAnyRole(MANAGER, SALESPERSON)
+                        .requestMatchers("/clients", "/clients/**").hasAnyRole(MANAGER, SALESPERSON)
+                        .requestMatchers(HttpMethod.GET, "/suppliers", "/suppliers/**").hasAnyRole(MANAGER, STOCK, BUYER)
+                        .requestMatchers("/suppliers", "/suppliers/**").hasAnyRole(MANAGER, STOCK, BUYER)
+                        .requestMatchers(HttpMethod.GET, "/categories", "/categories/**").hasAnyRole(MANAGER, STOCK)
+                        .requestMatchers("/categories", "/categories/**").hasRole(MANAGER)
+                        .requestMatchers(HttpMethod.GET, "/products", "/products/**").hasAnyRole(MANAGER, SALESPERSON, STOCK, BUYER)
+                        .requestMatchers("/products", "/products/**").hasAnyRole(MANAGER, STOCK)
+                        .requestMatchers(HttpMethod.GET, "/stock", "/stock/**").hasAnyRole(MANAGER, STOCK, BUYER)
+                        .requestMatchers("/stock", "/stock/**").hasAnyRole(MANAGER, STOCK)
+                        .requestMatchers("/purchases", "/purchases/**").hasAnyRole(MANAGER, STOCK, BUYER)
+                        .requestMatchers("/sales", "/sales/**").hasAnyRole(MANAGER, SALESPERSON)
+                        .requestMatchers(HttpMethod.GET, "/payment-methods", "/payment-methods/**").hasAnyRole(MANAGER, SALESPERSON)
+                        .anyRequest().denyAll())
                 .authenticationProvider(authenticationProvider())
                 .build();
     }
