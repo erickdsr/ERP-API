@@ -4,6 +4,8 @@
 
 package com.example.system_erp.stock;
 
+import com.example.system_erp.stock.exception.StockBusinessRuleException;
+import com.example.system_erp.stock.dto.StockRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -193,6 +195,20 @@ class StockServiceTest {
 
         // Assert
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void rejectsDirectBalanceAndProductChanges() {
+        Stock stock = new Stock(1, product(5L), 4, 1, null, null);
+        when(stockRepository.findLockedById(1)).thenReturn(Optional.of(stock));
+        var changedBalance = new StockRequest(5L, 8, 1, null);
+        var changedProduct = new StockRequest(6L, 4, 1, null);
+        assertThrows(StockBusinessRuleException.class,
+                () -> stockService.update(1, changedBalance));
+        assertThrows(StockBusinessRuleException.class,
+                () -> stockService.update(1, changedProduct));
+        assertThat(stock.getQuantity()).isEqualTo(4);
+        verify(stockRepository, never()).save(any());
     }
 
     private Product product(Long id) {

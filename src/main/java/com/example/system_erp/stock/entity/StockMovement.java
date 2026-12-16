@@ -1,5 +1,6 @@
 package com.example.system_erp.stock.entity;
 
+import com.example.system_erp.purchase.entity.Purchase;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Enumerated;
@@ -66,4 +67,8 @@ public class StockMovement {
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private Instant createdAt;
+
+    @ManyToOne(fetch = LAZY)
+    @JoinColumn(name = "purchase_id", updatable = false)
+    private Purchase purchase;
 }

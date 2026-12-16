@@ -21,10 +21,15 @@ import com.example.system_erp.stock.repository.StockMovementRepository;
 import com.example.system_erp.stock.repository.StockRepository;
 import com.example.system_erp.stock.validator.StockValidator;
 
+import com.example.system_erp.employee.repository.EmployeeRepository;
+import com.example.system_erp.purchase.entity.Purchase;
+import com.example.system_erp.stock.exception.StockBusinessRuleException;
+
 @Service
 @RequiredArgsConstructor
 public class StockService {
 
+    private final EmployeeRepository employeeRepository;
     private final StockRepository stockRepository;
     private final StockMovementRepository stockMovementRepository;
     private final ProductRepository productRepository;
@@ -32,9 +37,14 @@ public class StockService {
     private final StockValidator stockValidator;
 
     @Transactional
-    public StockResponse create(StockRequest dto) {
+    public StockResponse create(StockRequest dto, Integer actorId) {
         Product product = findProduct(dto.productId());
-        return stockMapper.toResponse(stockRepository.save(stockMapper.toEntity(dto, product)));
+        Stock stock = stockRepository.save(stockMapper.toEntity(dto, product));
+        if (dto.quantity() > 0) {
+            registerMovement(product, employeeRepository.getReferenceById(actorId),
+                    StockMovementType.ENTRADA, dto.quantity(), "Saldo inicial");
+        }
+        return stockMapper.toResponse(stock);
     }
 
     @Transactional(readOnly = true)
@@ -54,9 +64,13 @@ public class StockService {
 
     @Transactional
     public StockResponse update(Integer id, StockRequest dto) {
-        Stock existing = findStock(id);
-        Product product = findProduct(dto.productId());
-        Stock updated = stockMapper.updatedEntity(existing, dto, product);
+        Stock existing = stockRepository.findLockedById(id)
+                .orElseThrow(() -> new StockNotFoundException(id));
+        if (!existing.getProduct().getId().equals(dto.productId())
+                || !existing.getQuantity().equals(dto.quantity())) {
+            throw new StockBusinessRuleException("Cannot replace product or edit balance directly");
+        }
+        Stock updated = stockMapper.updatedEntity(existing, dto);
         return stockMapper.toResponse(stockRepository.save(updated));
     }
 
@@ -79,13 +93,19 @@ public class StockService {
             StockMovementType type,
             Integer quantity,
             String reason) {
+        registerMovement(product, employee, type, quantity, reason, null);
+    }
+
+    @Transactional
+    public void registerMovement(Product product, Employee employee, StockMovementType type,
+                                 Integer quantity, String reason, Purchase purchase) {
         Stock stock = stockRepository.findByProduct(product)
                 .orElseThrow(() -> new StockForProductNotFoundException(product.getId()));
         stockValidator.validateMovement(stock, type, quantity);
 
         int previousBalance = stock.getQuantity();
         switch (type) {
-            case ENTRADA -> stock.setQuantity(previousBalance + quantity);
+            case ENTRADA -> stock.setQuantity(Math.addExact(previousBalance, quantity));
             case SAIDA -> stock.setQuantity(previousBalance - quantity);
             case AJUSTE -> stock.setQuantity(quantity);
         }
@@ -94,6 +114,7 @@ public class StockService {
         stockRepository.save(stock);
         StockMovement movement = stockMapper.toMovementEntity(
                 product, employee, type, quantity, reason, previousBalance, currentBalance);
+        movement.setPurchase(purchase);
         stockMovementRepository.save(movement);
     }
 
@@ -102,6 +123,6 @@ public class StockService {
     }
 
     private Product findProduct(Long id) {
-        return productRepository.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+        return productRepository.findById(id).filter(Product::isActive).orElseThrow(() -> new ProductNotFoundException(id));
     }
 }

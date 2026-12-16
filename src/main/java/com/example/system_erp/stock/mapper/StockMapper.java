@@ -17,15 +17,13 @@ public class StockMapper {
         return new Stock(
                 null,
                 product,
-                dto.quantity(),
+                0,
                 dto.minQuantity() == null ? 5 : dto.minQuantity(),
                 trimToNull(dto.location()),
                 null);
     }
 
-    public Stock updatedEntity(Stock existing, StockRequest dto, Product product) {
-        existing.setProduct(product);
-        existing.setQuantity(dto.quantity());
+    public Stock updatedEntity(Stock existing, StockRequest dto) {
         existing.setMinQuantity(dto.minQuantity() == null ? 5 : dto.minQuantity());
         existing.setLocation(trimToNull(dto.location()));
         return existing;
@@ -50,13 +48,14 @@ public class StockMapper {
             String reason,
             Integer previousBalance,
             Integer currentBalance) {
-        return new StockMovement(null, product, employee, type, trimToNull(reason), quantity, previousBalance, currentBalance, null);
+        return new StockMovement(null, product, employee, type, trimToNull(reason), quantity, previousBalance, currentBalance, null, null);
     }
 
     public com.example.system_erp.stock.dto.StockMovement toMovementResponse(StockMovement movement) {
         return com.example.system_erp.stock.dto.StockMovement.builder()
                 .id(movement.getId())
                 .product(movement.getProduct() == null ? null : movement.getProduct().getId())
+                .purchaseId(movement.getPurchase() == null ? null : movement.getPurchase().getId())
                 .employee(movement.getEmployee() == null ? null : movement.getEmployee().getId())
                 .type(movement.getType())
                 .reason(movement.getReason())

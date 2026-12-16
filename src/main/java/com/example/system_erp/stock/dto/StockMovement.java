@@ -13,6 +13,7 @@ import lombok.Builder;
 @Builder
 public record StockMovement(
         @Schema(description = "ID da movimentação") Integer id,
+        Integer purchaseId,
         @NotNull(message = "O produto é obrigatório")
         @Positive
         @Schema(description = "ID do produto") Long product,
