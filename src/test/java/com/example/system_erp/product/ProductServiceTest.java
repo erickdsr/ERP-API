@@ -1,5 +1,8 @@
 package com.example.system_erp.product;
 
+import java.util.List;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -122,6 +125,31 @@ class ProductServiceTest {
                 .unit(Unit.UN)
                 .status(true)
                 .build();
+    }
+
+    @Test
+    void rejectsInactiveCategory() {
+        when(categoryRepository.findById(1)).thenReturn(Optional.of(new Category(1, "Inactive", null, false, null)));
+        assertThrows(ProductRelatedEntityNotFoundException.class, () -> productService.create(validRequest()));
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void onlyManagersSeeCost() {
+        var product = product(1L, new Category(1, "Category", null, true, null), null);
+        var mapper = new ProductMapper();
+        var context = SecurityContextHolder.getContext();
+        try {
+            for (String role : List.of("STOCK", "BUYER", "SALESPERSON", "FINANCIAL", "MANAGER")) {
+                context.setAuthentication(new TestingAuthenticationToken(
+                        "user", null, "ROLE_" + role));
+                var response = mapper.toResponse(product);
+                assertThat(response.costPrice()).isEqualTo(role.equals("MANAGER") ? product.getCostPrice() : null);
+                assertThat(response.salePrice()).isEqualTo(product.getSalePrice());
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     private Product product(Long id, Category category, Supplier supplier) {
