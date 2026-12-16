@@ -17,6 +17,6 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, In
     long countByProductId(Long productId);
     long countByProductIdIn(Collection<Long> productIds);
     long countByEmployeeId(Integer employeeId);
-    long countByReasonContaining(String reason);
+    long countByPurchaseId(Integer purchaseId);
 
 }

@@ -25,6 +25,9 @@ import com.example.system_erp.purchase.service.PurchaseService;
 import static org.springframework.http.HttpStatus.CREATED;
 import static org.springframework.http.HttpStatus.OK;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/purchases")
@@ -36,8 +39,8 @@ public class PurchaseController {
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a new purchase", description = "Registers a purchase with its items and supplier")
-    public PurchaseResponse create(@Valid @RequestBody PurchaseRequest dto) {
-        return purchaseService.create(dto);
+    public PurchaseResponse create(@Valid @RequestBody PurchaseRequest dto, @AuthenticationPrincipal Jwt jwt) {
+        return purchaseService.create(dto, Integer.valueOf(jwt.getClaimAsString("employee_id")));
     }
 
     @GetMapping
@@ -54,8 +57,8 @@ public class PurchaseController {
 
     @PatchMapping("/confirm/{id}")
     @Operation(summary = "Confirm a purchase", description = "Marks the purchase as received and updates stock")
-    public PurchaseResponse confirm(@PathVariable Integer id) {
-        return purchaseService.confirm(id);
+    public PurchaseResponse confirm(@PathVariable Integer id, @AuthenticationPrincipal Jwt jwt) {
+        return purchaseService.confirm(id, Integer.valueOf(jwt.getClaimAsString("employee_id")));
     }
 
     @PatchMapping("/cancel/{id}")
