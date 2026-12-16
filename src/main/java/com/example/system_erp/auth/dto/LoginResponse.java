@@ -12,5 +12,6 @@ public record LoginResponse(
         @Schema(description = "Validade do token em segundos", example = "86400") Long expiresIn,
         @Schema(description = "Employee ID") Integer employeeId,
         @Schema(description = "User role") String role,
-        @Schema(description = "User name") String name) {
+        @Schema(description = "User name") String name,
+        @Schema(description = "Gerente proprietário") boolean owner) {
 }

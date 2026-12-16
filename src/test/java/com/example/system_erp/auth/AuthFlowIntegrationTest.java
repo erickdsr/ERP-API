@@ -1,8 +1,10 @@
 package com.example.system_erp.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,8 +34,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @ActiveProfiles("test")
 class AuthFlowIntegrationTest {
 
-    private static final String ADMIN_EMAIL = "admin@erp.test";
-    private static final String ADMIN_PASSWORD = "123456";
+    private static final String OWNER_EMAIL = "owner@erp.test";
+    private static final String TEST_PASSWORD = "123456";
 
     @Autowired
     private MockMvc mockMvc;
@@ -54,20 +56,8 @@ class AuthFlowIntegrationTest {
         employeeRepository.deleteAll();
         roleRepository.deleteAll();
 
-        Role adminRole = new Role(null, null, null, null);
-        adminRole.setName(RoleNameNormalizer.ADMIN);
-        adminRole.setDescription("Administrador");
-        adminRole = roleRepository.save(adminRole);
-
-        Employee admin = new Employee();
-        admin.setName("Admin ERP");
-        admin.setCpf("00000000000");
-        admin.setEmail(ADMIN_EMAIL);
-        admin.setPassword(passwordEncoder.encode(ADMIN_PASSWORD));
-        admin.setPhone("11999999999");
-        admin.setRole(adminRole);
-        admin.setStatus(true);
-        adminRepositorySave(admin);
+        Role managerRole = roleRepository.save(new Role(null, RoleNameNormalizer.MANAGER, "Gerente", null));
+        saveEmployee(OWNER_EMAIL, "00000000000", managerRole, true);
     }
 
     @Test
@@ -75,14 +65,15 @@ class AuthFlowIntegrationTest {
         String responseBody = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"admin@erp.test","password":"123456"}
+                                {"email":"owner@erp.test","password":"123456"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.access_token").isString())
                 .andExpect(jsonPath("$.token_type").value("Bearer"))
                 .andExpect(jsonPath("$.employeeId").isNumber())
-                .andExpect(jsonPath("$.role").value("ROLE_ADMIN"))
-                .andExpect(jsonPath("$.name").value("Admin ERP"))
+                .andExpect(jsonPath("$.role").value("ROLE_MANAGER"))
+                .andExpect(jsonPath("$.name").value(OWNER_EMAIL))
+                .andExpect(jsonPath("$.owner").value(true))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -103,7 +94,7 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"admin@erp.test","password":"senha-errada"}
+                                {"email":"owner@erp.test","password":"senha-errada"}
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
@@ -111,7 +102,109 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.message").value("E-mail ou senha invalidos."));
     }
 
-    private void adminRepositorySave(Employee admin) {
-        employeeRepository.save(admin);
+    @Test
+    void shouldAllowOnlyOwnerToManageManagerAccounts() throws Exception {
+        Employee owner = employeeRepository.findByEmail(OWNER_EMAIL).orElseThrow();
+        String ownerToken = login(OWNER_EMAIL);
+        String managerRequest = """
+                {
+                    "name":"Gerente",
+                    "cpf":"11111111111",
+                    "email":"manager@erp.test",
+                    "password":"%s",
+                    "roleName":"MANAGER",
+                    "status":true
+                }
+                """.formatted(TEST_PASSWORD);
+        mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(managerRequest))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.owner").value(false));
+
+        Employee manager = employeeRepository.findByEmail("manager@erp.test").orElseThrow();
+        String managerToken = login(manager.getEmail());
+        String ownerUpdate = employeeUpdate(owner, true);
+
+        mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(managerRequest))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/employees/{id}", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ownerUpdate))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/employees/{id}", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, managerToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/employees/{id}", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/employees/{id}", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(employeeUpdate(owner, false)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/employees/{id}", owner.getId())
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ownerUpdate))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.owner").value(true));
+        mockMvc.perform(put("/employees/{id}", manager.getId())
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(employeeUpdate(manager, false)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(false))
+                .andExpect(jsonPath("$.owner").value(false));
+        mockMvc.perform(delete("/employees/{id}", manager.getId())
+                        .header(HttpHeaders.AUTHORIZATION, ownerToken))
+                .andExpect(status().isOk());
+        assertThat(employeeRepository.findById(manager.getId())).isEmpty();
+        assertThat(employeeRepository.findById(owner.getId())).get().satisfies(employee -> {
+            assertThat(employee.isOwner()).isTrue();
+            assertThat(employee.getStatus()).isTrue();
+        });
+    }
+
+    @Test
+    void shouldKeepFinancialRoleOutsideEmployeeManagement() throws Exception {
+        Role financial = roleRepository.save(new Role(null, RoleNameNormalizer.FINANCIAL, "Financeiro", null));
+        Employee employee = saveEmployee("financial@erp.test", "22222222222", financial, false);
+
+        mockMvc.perform(get("/employees").header(HttpHeaders.AUTHORIZATION, login(employee.getEmail())))
+                .andExpect(status().isForbidden());
+    }
+
+    private String login(String email) throws Exception {
+        String response = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"%s"}
+                                """.formatted(email, TEST_PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return "Bearer " + objectMapper.readTree(response).get("access_token").asText();
+    }
+
+    private String employeeUpdate(Employee employee, boolean active) {
+        return """
+                {"name":"Updated name","cpf":"%s","email":"%s","roleName":"MANAGER","status":%s}
+                """.formatted(employee.getCpf(), employee.getEmail(), active);
+    }
+
+    private Employee saveEmployee(String email, String cpf, Role role, boolean owner) {
+        Employee employee = new Employee();
+        employee.setName(email);
+        employee.setCpf(cpf);
+        employee.setEmail(email);
+        employee.setPassword(passwordEncoder.encode(TEST_PASSWORD));
+        employee.setRole(role);
+        employee.setOwner(owner);
+        return employeeRepository.save(employee);
     }
 }

@@ -11,12 +11,8 @@ class RoleNameNormalizerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "admin, ADMIN",
-            "ADMIN, ADMIN",
-            "ROLE_ADMIN, ADMIN",
-            "Administrador, ADMIN",
-            "Administrador do sistema, ADMIN",
-            "ROLE_ADMINISTRADOR_DO_SISTEMA, ADMIN",
+            "financial, FINANCIAL",
+            "financeiro, FINANCIAL",
             "gerente, MANAGER",
             "manager, MANAGER",
             "estoquista, STOCK",
@@ -32,7 +28,7 @@ class RoleNameNormalizerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "admin, ROLE_ADMIN",
+            "financeiro, ROLE_FINANCIAL",
             "gerente, ROLE_MANAGER",
             "vendedor, ROLE_SALESPERSON",
             "estoquista, ROLE_STOCK",

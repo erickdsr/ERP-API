@@ -58,6 +58,9 @@ public class Employee {
     @Column(name = "status", nullable = false)
     private Boolean status = true;
 
+    @Column(name = "owner", nullable = false)
+    private boolean owner;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

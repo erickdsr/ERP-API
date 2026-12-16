@@ -21,7 +21,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 
 import com.example.system_erp.auth.dto.LoginRequest;
 import com.example.system_erp.auth.dto.LoginResponse;
@@ -57,7 +56,7 @@ class AuthServiceTest {
         // Arrange
         LoginRequest request = new LoginRequest("funcionario@email.com", "123456");
         Authentication authentication = new UsernamePasswordAuthenticationToken(
-                User.withUsername("funcionario@email.com").password("123456").authorities("ROLE_ADMIN").build(),
+                User.withUsername("funcionario@email.com").password("123456").authorities("ROLE_MANAGER").build(),
                 null
         );
 
@@ -67,12 +66,13 @@ class AuthServiceTest {
         employee.setEmail("funcionario@email.com");
         employee.setPassword("encoded-password");
         Role role = new Role(null, null, null, null);
-        role.setName("ADMIN");
+        role.setName("MANAGER");
         employee.setRole(role);
 
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
-        when(jwtService.generateToken(any(UserDetails.class))).thenReturn("jwt-token");
         when(employeeRepository.findByEmail("funcionario@email.com")).thenReturn(Optional.of(employee));
+
+        when(jwtService.generateToken(authentication.getPrincipal(), 1)).thenReturn("jwt-token");
 
         // Act
         LoginResponse response = authService.authenticate(request);
@@ -80,7 +80,7 @@ class AuthServiceTest {
         // Assert
         assertThat(response.accessToken()).isEqualTo("jwt-token");
         assertThat(response.tokenType()).isEqualTo("Bearer");
-        assertThat(response.role()).isEqualTo("ROLE_ADMIN");
+        assertThat(response.role()).isEqualTo("ROLE_MANAGER");
         assertThat(response.name()).isEqualTo("Funcionário");
         verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
     }
@@ -91,12 +91,11 @@ class AuthServiceTest {
         // Arrange
         LoginRequest request = new LoginRequest("inexistente@email.com", "123456");
         Authentication authentication = new UsernamePasswordAuthenticationToken(
-                User.withUsername("inexistente@email.com").password("123456").authorities("ROLE_ADMIN").build(),
+                User.withUsername("inexistente@email.com").password("123456").authorities("ROLE_MANAGER").build(),
                 null
         );
 
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
-        when(jwtService.generateToken(any(UserDetails.class))).thenReturn("jwt-token");
         when(employeeRepository.findByEmail("inexistente@email.com")).thenReturn(Optional.empty());
 
         // Act & Assert
