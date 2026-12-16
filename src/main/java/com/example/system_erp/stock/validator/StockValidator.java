@@ -13,6 +13,9 @@ public class StockValidator {
         if (quantity == null || quantity <= 0) {
             throw new StockBusinessRuleException("Movement quantity must be greater than zero");
         }
+        if (type == StockMovementType.ENTRADA && quantity > Integer.MAX_VALUE - stock.getQuantity()) {
+            throw new StockBusinessRuleException("Stock balance exceeds supported range");
+        }
         if (type == StockMovementType.SAIDA && quantity > stock.getQuantity()) {
             throw new StockBusinessRuleException("Insufficient stock for product id: " + stock.getProduct().getId());
         }

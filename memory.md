@@ -10,7 +10,7 @@ Referência da branch `dev`, commit `4afb900`. O catálogo cobre os 52 endpoints
 
 - URL local `http://localhost:8080`. Os caminhos começam em `/auth`, `/products` etc., sem prefixo `/api` ou `/v1`. Configure a URL-base por ambiente no frontend.
 - O backend usa Java 21, Spring Boot, Spring Security, JPA e PostgreSQL 17. `docker compose up --build` sobe a aplicação e o banco. Para execução direta, use `./mvnw.cmd spring-boot:run` com JDK 21, `SPRING_DATASOURCE_PASSWORD` e `JWT_SECRET`, e um PostgreSQL acessível pela URL JDBC. O Compose publica a porta da API. O banco fica na rede do Compose. [README](README.md) · [Compose](docker-compose.yml) · [Configuração da aplicação](src/main/resources/application.properties)
-- CORS aceita por padrão `http://localhost:3000`, `http://localhost:5173`, `http://127.0.0.1:3000` e `http://127.0.0.1:5173`. Para outra origem, configure `APP_CORS_ALLOWED_ORIGINS` com origens exatas separadas por vírgula. O CORS permite `GET`, `POST`, `PUT`, `PATCH`, `DELETE` e `OPTIONS`. [Configuração de segurança](src/main/java/com/example/system_erp/config/SecurityConfig.java)
+- CORS aceita por padrão `http://localhost:4200`, `http://127.0.0.1:4200`, `http://localhost:3000`, `http://localhost:5173`, `http://127.0.0.1:3000` e `http://127.0.0.1:5173`. Para outra origem, configure `APP_CORS_ALLOWED_ORIGINS` com origens exatas separadas por vírgula. O CORS permite `GET`, `POST`, `PUT`, `PATCH`, `DELETE` e `OPTIONS`. [Configuração de segurança](src/main/java/com/example/system_erp/config/SecurityConfig.java)
 - Envie JSON com `Content-Type: application/json` quando houver corpo. Os IDs são números. Datas são instantes em UTC (`Instant`, por exemplo `2026-12-11T14:30:00Z`). Valores monetários são números decimais no JSON e o PostgreSQL os armazena com duas casas decimais. Use valores em centavos ou aritmética decimal para comparar e somar quantias no frontend. [Esquema do banco](data/schema.sql)
 - A listagem paginada é `GET /products`. As outras listagens retornam arrays simples. As listas de categorias, clientes, funcionários, fornecedores, produtos e compras aceitam `includeInactive`, com padrão `false`. `includeInactive=true` inclui ativos e inativos. Para mostrar somente inativos, filtre a resposta no frontend. A consulta por ID pode retornar um registro inativo.
 - As tabelas abaixo mostram o status de sucesso e o tipo de retorno. Os contratos dos DTOs usam os nomes exatos do JSON. Campos opcionais e relações legadas podem aparecer como `null`.
@@ -38,31 +38,31 @@ Referência da branch `dev`, commit `4afb900`. O catálogo cobre os 52 endpoints
   "token_type": "Bearer",
   "expires_in": 86400,
   "employeeId": 1,
-  "role": "ROLE_ADMIN",
+  "role": "ROLE_MANAGER",
   "name": "Nome do funcionário"
 }
 ```
 
 - Guarde `employeeId`, `name` e `role` da resposta para identificar a sessão e montar a navegação. Envie `Authorization: Bearer <access_token>` nas rotas protegidas. O token tem o e-mail em `sub`, o perfil em `role` e as autoridades em `authorities`. `expires_in` está em **segundos**. O backend aceita `JWT_EXPIRATION_MS` em milissegundos, com padrão de 24 horas. O segredo de assinatura fica no backend.
-- O login valida a senha do funcionário e bloqueia contas desativadas. O backend usa as autoridades do JWT nas requisições seguintes. Mudanças de perfil ou desativação afetam novos logins e o JWT emitido pode continuar válido até expirar.
+- A API revalida o funcionário e as permissões em cada requisição. Após atualização da conta, faça login novamente.
 - O frontend encerra a sessão removendo token e dados locais. A API atual oferece login com JWT e exige novo login após expiração. Não há endpoints de refresh, logout, sessão atual (`/me`), cadastro público ou recuperação de senha.
-- O banco inicial cria os cinco perfis e uma conta administradora de desenvolvimento. A referência de acesso local está no `schema.sql`. Os rótulos dos perfis podem ser exibidos como Administrador, Gerente, Vendedor, Estoquista e Comprador. [Login](src/main/java/com/example/system_erp/auth/controller/AuthController.java) · [JWT](src/main/java/com/example/system_erp/security/JwtService.java) · [Dados iniciais](data/schema.sql#L241)
+- O proprietário é provisionado conforme o README. `FINANCIAL` ainda não possui rotas de negócio.
 
 ### Matriz de acesso
 
 Cada célula vale para as rotas existentes na seção correspondente. Os nomes abaixo correspondem aos valores de `role` retornados no login com o prefixo `ROLE_`, como `ROLE_SALESPERSON`.
 
-| Módulo ou ação | ADMIN | MANAGER | SALESPERSON | STOCK | BUYER |
+| Módulo ou ação | MANAGER | SALESPERSON | STOCK | BUYER | FINANCIAL |
 |---|---|---|---|---|---|
-| Funcionários `/employees` | Todas | — | — | — | — |
-| Clientes `/clients` | Todas | Todas | Todas | — | — |
-| Fornecedores `/suppliers` | Todas | Todas | — | Todas | Todas |
-| Categorias `/categories` | Todas | Todas | — | GET | — |
-| Produtos `/products` | Todas | Todas | GET | Todas | GET |
-| Estoque `/stock` | Todas | Todas | — | Todas | GET |
-| Compras `/purchases` | Todas | Todas | — | Todas, exceto DELETE | Todas, exceto DELETE |
-| Vendas `/sales` | Todas | Todas | Todas | — | — |
-| Formas de pagamento `/payment-methods` | GET | GET | GET | — | — |
+| Funcionários `/employees` | Todas, conforme hierarquia | — | — | — | - |
+| Clientes `/clients` | Todas | Todas | — | — | - |
+| Fornecedores `/suppliers` | Todas | — | Todas | Todas | - |
+| Categorias `/categories` | Todas | — | GET | — | - |
+| Produtos `/products` | Todas | GET | Todas | GET | - |
+| Estoque `/stock` | Todas | — | Todas | GET | - |
+| Compras `/purchases` | Todas | — | Todas, exceto DELETE | Todas, exceto DELETE | - |
+| Vendas `/sales` | Todas | Todas | — | — | - |
+| Formas de pagamento `/payment-methods` | GET | GET | — | — | - |
 
 `GET` inclui as subrotas de leitura, como relatórios de exclusão, resumo de clientes e movimentações. Ter acesso ao relatório de um produto ou de uma categoria não libera a exclusão. As permissões são por método e caminho. Compras e vendas retornam os registros do módulo para os perfis autorizados, sem filtro automático por funcionário. O backend decide a autorização em cada chamada, mesmo quando a interface já esconde uma ação. [Matriz no Spring Security](src/main/java/com/example/system_erp/config/SecurityConfig.java) · [Permissão extra no DELETE de compras](src/main/java/com/example/system_erp/purchase/controller/PurchaseController.java)
 
@@ -118,8 +118,8 @@ Quando usado, `ApiErrorResponse` contém `status`, `code`, `message` e pode traz
 
 - `EmployeeRequest` exige `name` (até 150), `cpf` (até 11, envie sem máscara), `email` (até 254), `roleName` e `status` booleano. `phone` é opcional (até 20). CPF e e-mail são únicos. Use e-mail válido para que a conta consiga passar pela validação do login.
 - `password` é obrigatória na criação e deve ter de 6 a 100 caracteres. No `PUT`, a omissão, `null` ou valor em branco preserva a senha. A resposta contém `id`, `name`, `cpf`, `email`, `phone`, `roleName`, `status`, `createdAt` e `updatedAt`.
-- Envie em `roleName` um perfil cadastrado, preferencialmente `ADMIN`, `MANAGER`, `SALESPERSON`, `STOCK` ou `BUYER`. O servidor normaliza nomes como `Gerente` e `ROLE_MANAGER`. `EmployeeResponse.roleName` é o nome gravado no banco. `LoginResponse.role` é a autoridade normalizada com `ROLE_`. O seletor pode usar os cinco perfis do seed, pois não há endpoint de consulta a perfis.
-- A API protege o último administrador ativo contra exclusão, desativação ou troca de perfil. Essa regra pode barrar o `DELETE` mesmo com `physicalDeletionAllowed=true` no relatório. [Controller](src/main/java/com/example/system_erp/employee/controller/EmployeeController.java) · [Validador](src/main/java/com/example/system_erp/employee/validator/EmployeeValidator.java) · [Perfis](src/main/java/com/example/system_erp/role/RoleNameNormalizer.java)
+- Envie em `roleName` um perfil cadastrado, preferencialmente `MANAGER`, `SALESPERSON`, `STOCK`, `BUYER` ou `FINANCIAL`. O servidor normaliza nomes como `Gerente` e `ROLE_MANAGER`. `EmployeeResponse.roleName` é o nome gravado no banco. `LoginResponse.role` é a autoridade normalizada com `ROLE_`. O seletor pode usar os cinco perfis do seed, pois não há endpoint de consulta a perfis.
+- Somente o gerente proprietário gerencia gerentes. A conta proprietária permanece ativa, com o perfil `MANAGER`.
 
 ### Fornecedores
 
@@ -178,7 +178,7 @@ Quando usado, `ApiErrorResponse` contém `status`, `code`, `message` e pode traz
 | `allowSaleBelowCost` | Booleano opcional. Para salvar com `salePrice < costPrice`, envie `true` depois da confirmação na interface. |
 | `status` | Envie explicitamente `true` ou `false`. O DTO usa um booleano primitivo e assume `false` quando omitido. |
 
-`ProductResponse` contém `id`, `name`, `description`, `partNumber`, `barCode`, `brand`, `categoryId`, `categoryName`, `supplierId`, `supplierName`, `costPrice`, `salePrice`, `unit`, `status`, `createdAt` e `updatedAt`. Fornecedor pode vir `null` em dados legados. A criação do produto é independente do cadastro de estoque. [Controller](src/main/java/com/example/system_erp/product/controller/ProductController.java) · [DTOs](src/main/java/com/example/system_erp/product/dto)
+`ProductResponse` contém `id`, `name`, `description`, `partNumber`, `barCode`, `brand`, `categoryId`, `categoryName`, `supplierId`, `supplierName`, `costPrice`, `salePrice`, `unit`, `status`, `createdAt` e `updatedAt`. Fornecedor pode vir `null` em dados legados. A criação do produto é independente do cadastro de estoque. [Controller](src/main/java/com/example/system_erp/product/controller/ProductController.java) · [DTOs](src/main/java/com/example/system_erp/product/dto) Apenas `MANAGER` recebe o custo.
 
 ## Exclusão de cadastros
 
@@ -210,9 +210,9 @@ No relatório de fornecedor, `purchaseItems` soma itens de compras do fornecedor
 | `GET /stock/movements` | Lista o histórico de movimentações. | `200 StockMovement[]` |
 | `GET /stock/movements/{productId}` | Lista o histórico por ID do **produto**. Sem histórico, retorna array vazio. | `200 StockMovement[]` |
 
-- `StockRequest` exige `productId` positivo de produto existente e `quantity` inteira maior ou igual a zero. `minQuantity` é inteiro opcional maior ou igual a zero e, quando omitido, passa a `5` inclusive no `PATCH`. `location` é opcional (até 50). O `PATCH` substitui a quantidade pela informada e limpa `location` quando omitida.
-- `StockResponse` contém `id`, `productId`, `quantity`, `minQuantity`, `location`, `updatedAt`. `StockMovement` contém `id`, `product`, `employee`, `type`, `reason`, `quantity`, `previousBalance`, `currentBalance`, `createdAt`. `product` e `employee` são IDs numéricos.
-- Os tipos são `ENTRADA`, `SAIDA` e `AJUSTE`. Os fluxos públicos de compra e venda geram `ENTRADA` e `SAIDA`. A criação e edição direta do estoque alteram o saldo sem inserir movimento. As rotas de movimentações são somente leitura e o módulo não expõe remoção de estoque.
+- `StockRequest` exige `productId` positivo de produto existente e `quantity` inteira maior ou igual a zero. `minQuantity` é inteiro opcional maior ou igual a zero e, quando omitido, passa a `5` inclusive no `PATCH`. `location` é opcional (até 50). O `PATCH` exige saldo e produto inalterados e limpa `location` quando omitida.
+- `StockResponse` contém `id`, `productId`, `quantity`, `minQuantity`, `location`, `updatedAt`. `StockMovement` contém `id`, `product`, `employee`, `purchaseId`, `type`, `reason`, `quantity`, `previousBalance`, `currentBalance`, `createdAt`. `product` e `employee` são IDs numéricos.
+- Os tipos são `ENTRADA`, `SAIDA` e `AJUSTE`. Os fluxos públicos de compra e venda geram `ENTRADA` e `SAIDA`. Saldo inicial positivo gera entrada e o PATCH preserva o saldo. As rotas de movimentações são somente leitura e o módulo não expõe remoção de estoque.
 - Para confirmar uma compra ou finalizar uma venda, cada produto precisa de cadastro em `/stock`. Essa operação devolve `404` se faltar cadastro. Para uma saída, saldo insuficiente devolve `400`. Após receber ou finalizar, atualize as telas que exibem saldo, estoque baixo e histórico. [Controller](src/main/java/com/example/system_erp/stock/controller/StockController.java) · [Serviço](src/main/java/com/example/system_erp/stock/service/StockService.java)
 
 ## Compras
@@ -224,24 +224,24 @@ No relatório de fornecedor, `purchaseItems` soma itens de compras do fornecedor
 | `POST /purchases` | Registra compra ativa e `PENDENTE` com `PurchaseRequest`. | `201 PurchaseResponse` |
 | `PATCH /purchases/confirm/{id}` | Sem corpo. Muda `PENDENTE` para `RECEBIDA` e registra entrada de estoque por item. | `200 PurchaseResponse` |
 | `PATCH /purchases/cancel/{id}` | Sem corpo. Muda `PENDENTE` para `CANCELADA`. | `200 PurchaseResponse` |
-| `DELETE /purchases/{id}` | Exclusivo para `ADMIN` e `MANAGER`. Exclui ou desativa a compra conforme estado e histórico. | `200 PurchaseDeletionResponse` |
+| `DELETE /purchases/{id}` | Exclusivo para `MANAGER`. Exclui ou desativa a compra conforme estado e histórico. | `200 PurchaseDeletionResponse` |
 
 **`PurchaseRequest`**
 
 ```json
 {
   "supplierId": 2,
-  "employeeId": 7,
+
   "notes": "Reposição de estoque",
   "items": [{ "productId": 5, "quantity": 10, "unitCost": 12.50 }]
 }
 ```
 
-- `supplierId` e `employeeId` são obrigatórios, positivos e devem existir. `notes` é opcional e tem até 255 caracteres. `items` exige pelo menos um item, com `productId` existente, `quantity` inteira positiva e `unitCost` positivo. O servidor calcula `subtotal = quantity × unitCost` e `total = soma dos subtotais`. `subtotal` pode ser omitido na entrada. O recebimento altera estoque e preserva o preço de custo do catálogo.
-- `PurchaseResponse` contém `id`, `supplierId`, `supplierName`, `employeeId`, `employeeName`, `total`, `status`, `active`, `notes`, `createdAt`, `updatedAt`, `items`. Cada item contém `productId`, `quantity`, `unitCost`, `subtotal`.
+- `supplierId` é obrigatório, positivo e deve existir. `notes` é opcional e tem até 255 caracteres. `items` exige pelo menos um item, com `productId` existente, `quantity` inteira positiva e `unitCost` positivo. O servidor calcula `subtotal = quantity × unitCost` e `total = soma dos subtotais`. `subtotal` pode ser omitido na entrada. O recebimento altera estoque e preserva o preço de custo do catálogo.
+- `PurchaseResponse` contém `id`, `supplierId`, `supplierName`, `employeeId`, `employeeName`, `total`, `status`, `active`, `notes`, `createdAt`, `updatedAt`, `items`. Cada item contém `productId`, `quantity`, `unitCost`, `subtotal`. Apenas `MANAGER` recebe valores de custo, subtotal e total.
 - Mostrar **Receber** e **Cancelar** apenas para compras `PENDENTE`. Receber exige cadastro de estoque para cada produto e gera movimentos com motivo `Compra #<id> recebida`. O cancelamento de uma compra recebida ou já cancelada é rejeitado. A criação ou o cancelamento de uma compra pendente não movimenta estoque.
 - `status` é a etapa comercial (`PENDENTE`, `RECEBIDA`, `CANCELADA`). `active` é a visibilidade na listagem padrão. Uma compra cancelada continua na lista padrão se estiver ativa. Uma compra recebida continua `RECEBIDA` depois de desativada.
-- `PurchaseDeletionResponse` contém `{ success, action, message, dependencies }`, com `dependencies.purchaseItems` e `dependencies.stockMovements`. Compras `PENDENTE` ou `CANCELADA` sem histórico de movimentação são removidas com seus itens (`DELETED`). Nos demais casos passam a `active: false` (`DEACTIVATED`). `BLOCKED` existe no enum, mas o serviço atual só produz `DELETED` ou `DEACTIVATED` com `success: true`. Erros seguem o fluxo HTTP. A desativação preserva estoque e histórico.
+- `PurchaseDeletionResponse` contém `{ success, action, message, dependencies }`, com `dependencies.purchaseItems` e `dependencies.stockMovements`. Compras `PENDENTE` sem histórico de movimentação são removidas com seus itens (`DELETED`). Nos demais casos passam a `active: false` (`DEACTIVATED`). `BLOCKED` existe no enum, mas o serviço atual só produz `DELETED` ou `DEACTIVATED` com `success: true`. Erros seguem o fluxo HTTP. A desativação preserva estoque e histórico.
 - A API oferece criação, recebimento, cancelamento e exclusão. O contrato atual não oferece edição de itens, reativação de compras ou relatório prévio de exclusão. [Controller](src/main/java/com/example/system_erp/purchase/controller/PurchaseController.java) · [DTOs](src/main/java/com/example/system_erp/purchase/dto) · [Serviço](src/main/java/com/example/system_erp/purchase/service/PurchaseService.java)
 
 ## Vendas e pagamentos
@@ -260,7 +260,7 @@ No relatório de fornecedor, `purchaseItems` soma itens de compras do fornecedor
 ```json
 {
   "clientId": 3,
-  "employeeId": 7,
+
   "discount": 2.00,
   "notes": "Venda balcão",
   "items": [{ "productId": 5, "quantity": 2, "discount": 1.00 }],
@@ -270,7 +270,7 @@ No relatório de fornecedor, `purchaseItems` soma itens de compras do fornecedor
 
 O exemplo supõe um produto com `salePrice` de `20.00` e IDs já existentes. Consulte `/products` para os preços e `/payment-methods` para os IDs reais das formas de pagamento.
 
-- `clientId` e `employeeId` são obrigatórios, positivos e devem existir. `notes` é opcional (até 255). O desconto geral `discount` é opcional, maior ou igual a zero e vale zero quando omitido. `items` e `payments` exigem pelo menos um elemento cada.
+- `clientId` é obrigatório, positivo e deve existir. `notes` é opcional (até 255). O desconto geral `discount` é opcional, maior ou igual a zero e vale zero quando omitido. `items` e `payments` exigem pelo menos um elemento cada.
 - Cada item exige `productId` existente e `quantity` inteira positiva. `discount` é o desconto total da linha, maior ou igual a zero, com padrão zero. Omita `unitPrice` e `subtotal` na entrada. O servidor lê `salePrice` do produto para definir `unitPrice` e calcula o subtotal. Se enviados, `unitPrice` e `subtotal` ainda passam pela validação do DTO.
 - Cada pagamento exige `paymentMethodId` positivo de uma forma existente e `amount` positivo. O backend calcula `subtotal = salePrice × quantity − desconto do item` e `total = soma dos subtotais − desconto geral`. Mantenha subtotais e total maiores ou iguais a zero. A soma dos pagamentos deve cobrir o total. O backend aceita valor pago acima do total e não devolve um campo de troco.
 - `SaleResponse` contém `id`, `clientId`, `clientName`, `employeeId`, `employeeName`, `total`, `discount`, `status`, `notes`, `createdAt`, `updatedAt`, `items`, `payments`. Cada item da resposta tem `productId`, `quantity`, `unitPrice`, `discount`, `subtotal`. Cada pagamento tem `paymentMethodId` e `amount`.
@@ -280,11 +280,11 @@ O exemplo supõe um produto com `salePrice` de `20.00` e IDs já existentes. Con
 
 | Tela | Dados disponíveis e dependências |
 |---|---|
-| Cadastro de produto | `GET /categories` e `GET /suppliers` preenchem os seletores. `STOCK` pode associar categorias existentes e administrar fornecedores. A criação ou edição de categorias é restrita a `ADMIN` e `MANAGER`. |
+| Cadastro de produto | `GET /categories` e `GET /suppliers` preenchem os seletores. `STOCK` pode associar categorias existentes e administrar fornecedores. A criação ou edição de categorias é restrita a `MANAGER`. |
 | Cadastro de estoque | Use `GET /products` para selecionar o produto. A lista de estoque retorna o ID do produto, enquanto o saldo e a localização pertencem ao `id` do estoque. |
-| Registrar compra | Fornecedores e produtos estão disponíveis a todos os perfis que podem registrar compras. `BUYER` pode consultar estoque, receber compras e gerar entradas pelo fluxo de recebimento. O cadastro inicial de estoque exige `ADMIN`, `MANAGER` ou `STOCK`. |
+| Registrar compra | Fornecedores e produtos estão disponíveis a todos os perfis que podem registrar compras. `BUYER` pode consultar estoque, receber compras e gerar entradas pelo fluxo de recebimento. O cadastro inicial de estoque exige `MANAGER` ou `STOCK`. |
 | Registrar venda | Use `GET /clients`, `GET /products` e `GET /payment-methods`. `SALESPERSON` pode criar e finalizar vendas, mas não pode consultar `/stock`. Nesse perfil, a confirmação de saldo vem do resultado da finalização. |
-| Identificar o responsável | Preencha `employeeId` da compra ou venda com o ID retornado pelo login. O backend lê esse campo do payload e verifica se o funcionário existe. Só `ADMIN` pode acessar `/employees`, então o cadastro de compras e vendas dos demais perfis não deve depender de um seletor de funcionários. Os retornos trazem `employeeName`. |
+| Identificar o responsável | A API deriva o funcionário do token. Omita `employeeId` na entrada. |
 | Histórico | Compras e vendas trazem nomes de fornecedor ou cliente e de funcionário, mas itens trazem `productId`. Formas de pagamento no histórico vêm pelo `paymentMethodId`. Use os catálogos para rótulos adicionais e mantenha um fallback pelo ID se o rótulo estiver indisponível. |
 | Indicadores | Há resumo de clientes em `/clients/summary` e estoque baixo em `/stock/low`. Indicadores de compra ou venda podem ser derivados das listas acessíveis ao perfil. Não há rotas específicas para dashboard, relatórios financeiros, faturamento ou exportação. |
 

@@ -9,6 +9,8 @@ import com.example.system_erp.product.dto.ProductResponse;
 import com.example.system_erp.product.entity.Product;
 import com.example.system_erp.supplier.entity.Supplier;
 
+import com.example.system_erp.security.FinancialAccess;
+
 @Component
 public class ProductMapper {
 
@@ -43,7 +45,7 @@ public class ProductMapper {
                 .categoryName(product.getCategory().getName())
                 .supplierId(product.getSupplier() == null ? null : product.getSupplier().getId())
                 .supplierName(product.getSupplier() == null ? null : product.getSupplier().getName())
-                .costPrice(product.getCostPrice())
+                .costPrice(FinancialAccess.canReadCosts() ? product.getCostPrice() : null)
                 .salePrice(product.getSalePrice())
                 .unit(product.getUnit())
                 .status(product.isActive())

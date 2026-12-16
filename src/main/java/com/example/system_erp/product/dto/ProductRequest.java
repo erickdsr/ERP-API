@@ -1,5 +1,6 @@
 package com.example.system_erp.product.dto;
 
+import jakarta.validation.constraints.Digits;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -52,12 +53,12 @@ public record ProductRequest(
         @NotNull(message = "O preco de custo e obrigatorio")
         @PositiveOrZero(message = "O preco de custo nao pode ser negativo")
         @Schema(description = "Preço de custo", example = "10.00")
-        BigDecimal costPrice,
+        @Digits(integer = 17, fraction = 2) BigDecimal costPrice,
 
         @NotNull(message = "O preco de venda e obrigatorio")
         @PositiveOrZero(message = "O preco de venda nao pode ser negativo")
         @Schema(description = "Preço de venda", example = "15.00")
-        BigDecimal salePrice,
+        @Digits(integer = 17, fraction = 2) BigDecimal salePrice,
 
         @NotNull(message = "A unidade e obrigatoria")
         @Schema(description = "Unidade de medida", example = "UN")

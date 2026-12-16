@@ -1,5 +1,6 @@
 package com.example.system_erp.purchase.service;
 
+import java.util.Comparator;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -46,20 +47,20 @@ public class PurchaseService {
     private final PurchaseValidator purchaseValidator;
 
     @Transactional
-    public PurchaseResponse create(PurchaseRequest dto) {
+    public PurchaseResponse create(PurchaseRequest dto, Integer actorId) {
         Supplier supplier = findSupplier(dto.supplierId());
-        Employee employee = findEmployee(dto.employeeId());
+        Employee employee = findEmployee(actorId);
         Purchase purchase = purchaseMapper.toEntity(dto, supplier, employee);
-        BigDecimal totalGeral = BigDecimal.ZERO;
+        BigDecimal total = BigDecimal.ZERO;
 
         for (com.example.system_erp.purchase.dto.PurchaseItem itemDto : dto.items()) {
             Product product = findProduct(itemDto.productId());
             PurchaseItem purchaseItem = purchaseMapper.toItemEntity(itemDto, product, purchase);
             purchase.getItems().add(purchaseItem);
-            totalGeral = totalGeral.add(purchaseItem.getSubtotal());
+            total = total.add(purchaseItem.getSubtotal());
         }
 
-        purchase.setTotal(totalGeral);
+        purchase.setTotal(total);
         return purchaseMapper.toResponse(purchaseRepository.save(purchase));
     }
 
@@ -76,25 +77,28 @@ public class PurchaseService {
     }
 
     @Transactional
-    public PurchaseResponse confirm(Integer id) {
-        Purchase purchase = findPurchase(id);
+    public PurchaseResponse confirm(Integer id, Integer actorId) {
+        Purchase purchase = purchaseRepository.findLockedById(id)
+                .orElseThrow(() -> new PurchaseNotFoundException(id));
         purchaseValidator.validateCanConfirm(purchase);
 
         purchase.setStatus(Status.RECEBIDA);
-        for (PurchaseItem item : purchase.getItems()) {
+        for (PurchaseItem item : purchase.getItems().stream()
+                    .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {
             stockService.registerMovement(
                     item.getProduct(),
-                    purchase.getEmployee(),
+                    employeeRepository.getReferenceById(actorId),
                     StockMovementType.ENTRADA,
                     item.getQuantity(),
-                    "Compra #" + purchase.getId() + " recebida");
+                    "Compra #" + purchase.getId() + " recebida", purchase);
         }
         return purchaseMapper.toResponse(purchaseRepository.save(purchase));
     }
 
     @Transactional
     public PurchaseResponse cancel(Integer id) {
-        Purchase purchase = findPurchase(id);
+        Purchase purchase = purchaseRepository.findLockedById(id)
+                .orElseThrow(() -> new PurchaseNotFoundException(id));
         purchaseValidator.validateCanCancel(purchase);
 
         purchase.setStatus(Status.CANCELADA);
@@ -103,33 +107,22 @@ public class PurchaseService {
 
     @Transactional
     public PurchaseDeletionResponse delete(Integer id) {
-        Purchase purchase = findPurchase(id);
+        Purchase purchase = purchaseRepository.findLockedById(id)
+                .orElseThrow(() -> new PurchaseNotFoundException(id));
 
         long purchaseItems = purchase.getItems() == null ? purchaseItemRepository.countByPurchaseId(id) : purchase.getItems().size();
-        long stockMovements = stockMovementRepository.countByReasonContaining(receivedMovementReason(id));
+        long stockMovements = stockMovementRepository.countByPurchaseId(id);
         var dependencies = java.util.Map.of(
                 "purchaseItems", purchaseItems,
                 "stockMovements", stockMovements);
 
         if (purchase.getStatus() == Status.PENDENTE && stockMovements == 0) {
-            purchaseItemRepository.deleteAllByPurchaseIdIn(List.of(id));
             purchaseRepository.delete(purchase);
             purchaseRepository.flush();
             return new PurchaseDeletionResponse(
                     true,
                     PurchaseDeletionAction.DELETED,
                     "Compra excluida com sucesso.",
-                    dependencies);
-        }
-
-        if (purchase.getStatus() == Status.CANCELADA && stockMovements == 0) {
-            purchaseItemRepository.deleteAllByPurchaseIdIn(List.of(id));
-            purchaseRepository.delete(purchase);
-            purchaseRepository.flush();
-            return new PurchaseDeletionResponse(
-                    true,
-                    PurchaseDeletionAction.DELETED,
-                    "Compra cancelada excluida com sucesso.",
                     dependencies);
         }
 
@@ -142,16 +135,13 @@ public class PurchaseService {
                 dependencies);
     }
 
-    private String receivedMovementReason(Integer id) {
-        return "Compra #" + id + " recebida";
-    }
-
     private Purchase findPurchase(Integer id) {
         return purchaseRepository.findById(id).orElseThrow(() -> new PurchaseNotFoundException(id));
     }
 
     private Supplier findSupplier(Integer id) {
         return supplierRepository.findById(id)
+                .filter(record -> Boolean.TRUE.equals(record.getStatus()))
                 .orElseThrow(() -> new PurchaseRelatedEntityNotFoundException("Supplier", id));
     }
 
@@ -162,6 +152,7 @@ public class PurchaseService {
 
     private Product findProduct(Long id) {
         return productRepository.findById(id)
+                .filter(Product::isActive)
                 .orElseThrow(() -> new PurchaseRelatedEntityNotFoundException("Product", id));
     }
 }

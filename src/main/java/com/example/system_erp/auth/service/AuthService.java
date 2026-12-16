@@ -32,7 +32,7 @@ public class AuthService {
 
         Employee employee = employeeRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new AuthenticatedEmployeeNotFoundException(authentication.getName()));
-        String token = jwtService.generateToken(authentication.getPrincipal(), employee.getId());
+        String token = jwtService.generateToken(authentication.getPrincipal(), employee.getId(), employee.getUpdatedAt());
 
         return authMapper.toLoginResponse(token, jwtService.getExpiration(), employee);
     }

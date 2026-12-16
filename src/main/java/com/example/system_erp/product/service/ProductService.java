@@ -1,5 +1,7 @@
 package com.example.system_erp.product.service;
 
+import com.example.system_erp.security.FinancialAccess;
+import org.springframework.security.access.AccessDeniedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,6 +38,10 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> findAll(boolean includeInactive, Pageable pageable) {
+        if (!FinancialAccess.canReadCosts()
+                && pageable.getSort().getOrderFor("costPrice") != null) {
+            throw new AccessDeniedException("Cost sorting is restricted");
+        }
         Pageable pageRequest = pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(
@@ -89,11 +95,13 @@ public class ProductService {
 
     private Category findCategory(Integer id) {
         return categoryRepository.findById(id)
+                .filter(category -> Boolean.TRUE.equals(category.getStatus()))
                 .orElseThrow(() -> new ProductRelatedEntityNotFoundException("Category", id));
     }
 
     private Supplier findSupplier(Integer id) {
         return supplierRepository.findById(id)
+                .filter(supplier -> Boolean.TRUE.equals(supplier.getStatus()))
                 .orElseThrow(() -> new ProductRelatedEntityNotFoundException("Supplier", id));
     }
 }

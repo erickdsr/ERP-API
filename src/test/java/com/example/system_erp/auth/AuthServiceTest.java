@@ -72,7 +72,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
         when(employeeRepository.findByEmail("funcionario@email.com")).thenReturn(Optional.of(employee));
 
-        when(jwtService.generateToken(authentication.getPrincipal(), 1)).thenReturn("jwt-token");
+        when(jwtService.generateToken(authentication.getPrincipal(), 1, employee.getUpdatedAt())).thenReturn("jwt-token");
 
         // Act
         LoginResponse response = authService.authenticate(request);

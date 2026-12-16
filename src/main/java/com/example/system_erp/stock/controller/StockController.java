@@ -21,6 +21,9 @@ import com.example.system_erp.stock.service.StockService;
 import static org.springframework.http.HttpStatus.CREATED;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/stock")
@@ -32,8 +35,8 @@ public class StockController {
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create a stock entry", description = "Creates a stock record for a product")
-    public StockResponse create(@Valid @RequestBody StockRequest dto) {
-        return stockService.create(dto);
+    public StockResponse create(@Valid @RequestBody StockRequest dto, @AuthenticationPrincipal Jwt jwt) {
+        return stockService.create(dto, Integer.valueOf(jwt.getClaimAsString("employee_id")));
     }
 
     @GetMapping

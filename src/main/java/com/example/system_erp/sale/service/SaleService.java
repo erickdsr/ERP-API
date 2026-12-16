@@ -1,5 +1,7 @@
 package com.example.system_erp.sale.service;
 
+import com.example.system_erp.sale.exception.SaleBusinessRuleException;
+import java.util.Comparator;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,11 +46,12 @@ public class SaleService {
     private final SaleValidator saleValidator;
 
     @Transactional
-    public SaleResponse create(SaleRequest dto) {
+    public SaleResponse create(SaleRequest dto, Integer actorId) {
         Client client = clientRepository.findById(dto.clientId())
+                .filter(record -> Boolean.TRUE.equals(record.getStatus()))
                 .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Cliente", dto.clientId()));
-        Employee employee = employeeRepository.findById(dto.employeeId())
-                .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Funcionário", dto.employeeId()));
+        Employee employee = employeeRepository.findById(actorId)
+                .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Funcionário", actorId));
         Sale sale = saleMapper.toEntity(dto, client, employee);
         List<SaleItem> items = new ArrayList<>();
         List<SalePayments> payments = new ArrayList<>();
@@ -56,8 +59,13 @@ public class SaleService {
 
         for (com.example.system_erp.sale.dto.SaleItem itemDto : dto.items()) {
             Product product = productRepository.findById(itemDto.productId())
+                    .filter(Product::isActive)
                     .orElseThrow(() -> new SaleRelatedEntityNotFoundException("Produto", itemDto.productId()));
             SaleItem saleItem = saleMapper.toItemEntity(sale, product, itemDto);
+            if (saleItem.getSubtotal().signum() < 0) {
+                throw new SaleBusinessRuleException(
+                        "Item discount exceeds the item amount");
+            }
             items.add(saleItem);
             itemsTotal = itemsTotal.add(saleItem.getSubtotal());
         }
@@ -86,12 +94,14 @@ public class SaleService {
     }
 
     @Transactional
-    public SaleResponse finalize(Integer id) {
-        Sale sale = findSale(id);
+    public SaleResponse finalize(Integer id, Integer actorId) {
+        Sale sale = saleRepository.findLockedById(id)
+                .orElseThrow(() -> new SaleNotFoundException(id));
         saleValidator.validateCanFinalize(sale);
         if (sale.getItems() != null) {
-            for (SaleItem item : sale.getItems()) {
-                stockService.registerMovement(item.getProduct(), sale.getEmployee(), StockMovementType.SAIDA,
+            for (SaleItem item : sale.getItems().stream()
+                    .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {
+                stockService.registerMovement(item.getProduct(), employeeRepository.getReferenceById(actorId), StockMovementType.SAIDA,
                         item.getQuantity(), "Venda #" + sale.getId());
             }
         }
@@ -101,7 +111,8 @@ public class SaleService {
 
     @Transactional
     public SaleResponse cancel(Integer id) {
-        Sale sale = findSale(id);
+        Sale sale = saleRepository.findLockedById(id)
+                .orElseThrow(() -> new SaleNotFoundException(id));
         saleValidator.validateCanCancel(sale);
         sale.setStatus(SaleStatus.CANCELADA);
         return saleMapper.toResponse(saleRepository.save(sale));

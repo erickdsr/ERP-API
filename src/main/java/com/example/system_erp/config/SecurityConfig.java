@@ -43,7 +43,7 @@ public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
 
-    @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173}")
+    @Value("${app.cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200,http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000,http://127.0.0.1:5173}")
     private String allowedOrigins;
 
     @Bean
@@ -95,6 +95,7 @@ public class SecurityConfig {
                         .requestMatchers("/products", "/products/**").hasAnyRole(MANAGER, STOCK)
                         .requestMatchers(HttpMethod.GET, "/stock", "/stock/**").hasAnyRole(MANAGER, STOCK, BUYER)
                         .requestMatchers("/stock", "/stock/**").hasAnyRole(MANAGER, STOCK)
+                        .requestMatchers(HttpMethod.DELETE, "/purchases/**").hasRole(MANAGER)
                         .requestMatchers("/purchases", "/purchases/**").hasAnyRole(MANAGER, STOCK, BUYER)
                         .requestMatchers("/sales", "/sales/**").hasAnyRole(MANAGER, SALESPERSON)
                         .requestMatchers(HttpMethod.GET, "/payment-methods", "/payment-methods/**").hasAnyRole(MANAGER, SALESPERSON)

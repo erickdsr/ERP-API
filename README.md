@@ -28,10 +28,10 @@ API REST de um sistema ERP para administrar operações comerciais e dados de ne
 
 ## Executar com Docker Compose
 
-Copie o arquivo de exemplo e configure um segredo JWT aleatório com pelo menos 32 caracteres:
+Em instalação nova, copie o exemplo. Preencha `SPRING_DATASOURCE_PASSWORD` e `JWT_SECRET` com segredos independentes. Use pelo menos 32 bytes aleatórios para o JWT. Preserve o `.env` existente e ajuste as variáveis nele se já estiver configurado.
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Inicie a API e o PostgreSQL:
@@ -49,7 +49,7 @@ Se você já tiver um volume criado pela configuração anterior, o PostgreSQL n
 Inicie somente o banco de dados:
 
 ```powershell
-docker compose up -d postgres
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres
 ```
 
 Defina no ambiente do terminal as variáveis `SPRING_DATASOURCE_PASSWORD` e `JWT_SECRET`, com um segredo de pelo menos 32 caracteres. As demais configurações de conexão usam os valores locais padrão descritos em `src/main/resources/application.properties`.
@@ -83,15 +83,69 @@ proprietário pode criar outro gerente, promover um funcionário a gerente ou
 alterar e excluir contas de gerente. O próprio proprietário pode atualizar seus
 dados, mantendo a conta ativa e o perfil `MANAGER`.
 
-Em um volume novo do Docker Compose, o PostgreSQL executa o script na primeira
-subida. O script cria automaticamente `admin@email.com` como gerente ativo
-com `owner=true` e grava a senha inicial como hash BCrypt. As demais
-contas começam com `owner=false`. Depois do primeiro login, troque a senha do
-proprietário no cadastro de funcionários antes de disponibilizar a API na rede.
-A API também executa o script ao subir. As execuções seguintes preservam a senha.
+### Instalação nova
 
-Bancos que ainda usam a estrutura anterior de perfis exigem uma migração
-separada antes da atualização.
+O PostgreSQL no Compose aplica `data/schema.sql` no primeiro uso de um volume vazio.
+Para uma instalação sem Docker, aplique esse arquivo com `psql -X -v ON_ERROR_STOP=1 -f data/schema.sql` na base nova.
+A API usa `ddl-auto=validate` e inicialização SQL desativada. O esquema contém os perfis, sem contas pré-configuradas.
+
+Com a tabela de funcionários vazia, gere um hash BCrypt localmente com `BCryptPasswordEncoder` e uma senha exclusiva.
+Execute `docker compose exec postgres psql -X -U postgres -d system_erp -f /bootstrap.sql`
+ou use `psql -X -f data/bootstrap.sql` conectado à base nova. Informe nome, CPF, e-mail e o hash.
+Confira que foi inserido exatamente um gerente ativo com `owner=true` antes de liberar o acesso.
+Mantenha o hash e a senha fora do repositório.
+
+### Bases existentes
+
+Pare a API, faça backup e valide a restauração em ambiente descartável. Confira a versão e o histórico
+de permissões antes de aplicar os arquivos de `data/migrations` em ordem com `psql -X -v ON_ERROR_STOP=1`.
+Registre externamente a versão aplicada. Use uma sessão com a conexão apontada explicitamente para a cópia.
+O esquema inicial completo é exclusivo de instalações novas.
+
+1. `V001__owner.sql` exige um proprietário ativo válido. Na ausência dele, após confirmar a identidade,
+   use `SET erp.owner_id = 'ID_CONFIRMADO'` na mesma sessão antes de carregar o arquivo com `\i`.
+   A migração preserva o proprietário, converte contas `ADMIN` em `MANAGER` sem promover os demais a proprietários
+   e mantém contas inativas desativadas. Revise os demais gerentes e troque qualquer senha inicial antiga.
+2. `V002__purchase_history.sql` exige o esquema de compras com `purchase_items` e `stock_movements`.
+   O vínculo legado exige o motivo exato, o produto e a quantidade. Revise antes os motivos editados ou ausentes.
+   Referências a compras sem correspondência reconhecida contendo “compra” interrompem a transação.
+   Confira saldos, histórico, vínculos e proprietário antes da retomada. Em caso de divergência restaure o backup.
+
+O Flyway ofereceria histórico e verificação de checksums. O processo segue manual enquanto a seleção de proprietário,
+a reconciliação do legado e a identificação da versão inicial exigirem revisão por base.
+Uma base criada pelo Compose já inclui o esquema final. Habilitar uma linha de base automática
+em qualquer esquema preenchido poderia ignorar mudanças necessárias ou reaplicar a coluna `purchase_id`.
+Antes de adotar Flyway, estabeleça uma versão de referência verificável para cada esquema legado.
+Não aplique V001 e V002 em sequência sobre uma instalação nova.
+
+### Contratos de acesso e estoque
+
+- Cada token é conferido contra o funcionário ativo, perfil, ID e data de atualização. Faça login novamente
+  após alterações cadastrais ou atualização desta versão. A validade padrão é de 24 horas.
+  `JWT_EXPIRATION_MS` recebe milissegundos e `expires_in` informa segundos. A renovação exige
+  novo `POST /auth/login`. Não existe refresh automático nem endpoint de refresh. Token inválido resulta em `401`, acesso insuficiente em `403`.
+- Somente `MANAGER` recebe `costPrice`, `unitCost`, subtotais de compra e total de compra.
+  Os demais perfis autorizados recebem esses campos nulos. Os preços de venda continuam disponíveis no catálogo.
+  `FINANCIAL` segue sem rotas de negócio. Consulte a [matriz](memory.md#matriz-de-acesso).
+- Omita `employeeId` na criação de vendas e compras. O token identifica o responsável e também quem recebe ou finaliza.
+  O preço de venda vem do catálogo. O custo unitário negociado da compra é informado na entrada. O servidor calcula os totais.
+- Um saldo inicial positivo gera entrada. `PATCH /stock/{id}` aceita localização e mínimo com produto e saldo inalterados.
+  Recebimento e finalização bloqueiam os registros durante a transação. Só operações pendentes aceitam cancelamento.
+  Compras recebidas ou canceladas mantêm o histórico após exclusão. Movimentos de compra retornam `purchaseId`.
+- A configuração CORS padrão inclui Angular na porta 4200. Ao definir `APP_CORS_ALLOWED_ORIGINS` inclua as origens necessárias.
+
+### Validar com Postman
+
+A [coleção](data/ERP-API.postman_collection.json) contém 54 requisições para as 52 operações
+publicadas no OpenAPI. Os cancelamentos criam documentos próprios para preservar os já processados.
+
+1. Use **somente uma base descartável nova**, com proprietário configurado. O fluxo escreve dados e executa exclusões.
+2. Crie um ambiente local vazio no Postman. Informe `baseUrl` (padrão `http://localhost:8080`), `email` e `password`
+   do proprietário de teste. Defina `employeePassword` para o funcionário sintético. Mantenha senhas e tokens locais.
+3. Execute as pastas em ordem, uma única vez por base vazia. Pare no primeiro erro. O login e os cadastros
+   fornecem o token e os IDs das próximas chamadas. O saldo esperado é 3 após uma entrada inicial de 2,
+   uma compra de 8 e uma venda de 7. Os cancelamentos não alteram esse saldo.
+4. Confira as três movimentações e a desativação da compra recebida. Descarte o ambiente de teste após o uso.
 
 ## Configuração
 
@@ -104,7 +158,7 @@ separada antes da atualização.
 | `JWT_EXPIRATION_MS` | Validade do token em milissegundos. O padrão é `86400000` (24 horas). |
 | `APP_CORS_ALLOWED_ORIGINS` | Origens permitidas para aplicações web, separadas por vírgula. |
 
-O arquivo `.env.example` contém valores de exemplo para iniciar com Docker Compose. Substitua o segredo de exemplo antes de usar a aplicação fora do ambiente local.
+Em volumes existentes, a senha do Compose deve coincidir com a senha já configurada no PostgreSQL.
 
 ## Testes
 
@@ -114,7 +168,13 @@ Execute a suíte com o JDK 21:
 ./mvnw test
 ```
 
-No Windows PowerShell, use `./mvnw.cmd test`.
+No Windows PowerShell, use `./mvnw.cmd test` ou `./mvnw.cmd verify` para incluir o empacotamento.
+
+`RoutePolicyTest` percorre os métodos e caminhos dos controllers com acesso anônimo e os cinco perfis.
+Um interceptor de teste interrompe a execução após os filtros, antes de qualquer escrita.
+As regras de negócio, como a hierarquia entre gerentes, têm testes próprios.
+`SalePersistenceIntegrationTest` usa H2 e transações distintas para verificar vendas concorrentes
+e a confirmação simultânea da mesma compra. A suíte Maven não inicia o Docker.
 
 ## Estrutura do projeto
 

@@ -4,6 +4,10 @@
 
 package com.example.system_erp.purchase;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,6 +51,17 @@ import com.example.system_erp.supplier.repository.SupplierRepository;
 
 @ExtendWith(MockitoExtension.class)
 class PurchaseServiceTest {
+    @BeforeEach
+    void authenticateManager() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("manager", null, "ROLE_MANAGER"));
+    }
+
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
 
     @Mock
     private PurchaseRepository purchaseRepository;
@@ -78,6 +93,22 @@ class PurchaseServiceTest {
     @InjectMocks
     private PurchaseService purchaseService;
 
+    @Test
+    void hidesCostsFromBuyer() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("buyer", null, "ROLE_BUYER"));
+        var purchase = newPurchase();
+        purchase.setTotal(BigDecimal.TEN);
+        var item = newPurchaseItem();
+        item.setSubtotal(BigDecimal.TEN);
+        item.setUnitCost(BigDecimal.ONE);
+        purchase.getItems().add(item);
+        var response = purchaseMapper.toResponse(purchase);
+        assertThat(response.total()).isNull();
+        assertThat(response.items().getFirst().unitCost()).isNull();
+        assertThat(response.items().getFirst().subtotal()).isNull();
+    }
+
     private Purchase newPurchase() {
         return new Purchase(null, null, null, null, null, true, null, null, null, new ArrayList<>());
     }
@@ -103,7 +134,6 @@ class PurchaseServiceTest {
 
         PurchaseRequest request = PurchaseRequest.builder()
                 .supplierId(1)
-                .employeeId(2)
                 .notes("Compra teste")
                 .items(List.of(PurchaseItem.builder()
                         .productId(10L)
@@ -113,7 +143,7 @@ class PurchaseServiceTest {
                 .build();
 
         // Act
-        PurchaseResponse result = purchaseService.create(request);
+        PurchaseResponse result = purchaseService.create(request, 2);
 
         // Assert
         assertThat(result).isNotNull();
@@ -139,7 +169,6 @@ class PurchaseServiceTest {
 
         PurchaseRequest request = PurchaseRequest.builder()
                 .supplierId(1)
-                .employeeId(2)
                 .items(List.of(PurchaseItem.builder()
                         .productId(10L)
                         .quantity(3)
@@ -148,7 +177,7 @@ class PurchaseServiceTest {
                 .build();
 
         // Act
-        PurchaseResponse result = purchaseService.create(request);
+        PurchaseResponse result = purchaseService.create(request, 2);
 
         // Assert
         assertThat(result.total()).isEqualByComparingTo("13.50");
@@ -173,14 +202,17 @@ class PurchaseServiceTest {
         item2.setQuantity(1);
         purchase.setItems(List.of(item1, item2));
 
-        when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
+        when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        purchaseService.confirm(1);
+        Employee actor = new Employee();
+        actor.setId(9);
+        when(employeeRepository.getReferenceById(9)).thenReturn(actor);
+        purchaseService.confirm(1, 9);
 
         // Assert
-        verify(stockService, org.mockito.Mockito.times(2)).registerMovement(any(Product.class), any(Employee.class), any(), any(Integer.class), any(String.class));
+        verify(stockService, org.mockito.Mockito.times(2)).registerMovement(any(Product.class), org.mockito.Mockito.same(actor), any(), any(Integer.class), any(String.class), org.mockito.Mockito.same(purchase));
     }
 
     @Test
@@ -191,11 +223,11 @@ class PurchaseServiceTest {
         purchase.setId(1);
         purchase.setStatus(Status.PENDENTE);
         purchase.setItems(List.of());
-        when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
+        when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        PurchaseResponse result = purchaseService.confirm(1);
+        PurchaseResponse result = purchaseService.confirm(1, 9);
 
         // Assert
         assertThat(result.status()).isEqualTo(Status.RECEBIDA);
@@ -207,11 +239,11 @@ class PurchaseServiceTest {
         // Arrange
         Purchase purchase = newPurchase();
         purchase.setStatus(Status.RECEBIDA);
-        when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
+        when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> purchaseService.confirm(1));
-        verify(stockService, never()).registerMovement(any(), any(), any(), any(), any());
+        assertThrows(RuntimeException.class, () -> purchaseService.confirm(1, 9));
+        verify(stockService, never()).registerMovement(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -220,7 +252,7 @@ class PurchaseServiceTest {
         // Arrange
         Purchase purchase = newPurchase();
         purchase.setStatus(Status.RECEBIDA);
-        when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
+        when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
 
         // Act & Assert
         assertThrows(RuntimeException.class, () -> purchaseService.cancel(1));
@@ -233,7 +265,7 @@ class PurchaseServiceTest {
         // Arrange
         Purchase purchase = newPurchase();
         purchase.setStatus(Status.PENDENTE);
-        when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
+        when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
@@ -260,13 +292,13 @@ class PurchaseServiceTest {
         item.setPurchase(purchase);
         purchase.setItems(List.of(item));
 
-        when(purchaseRepository.findById(1)).thenReturn(Optional.of(purchase));
-        when(stockMovementRepository.countByReasonContaining("Compra #1 recebida")).thenReturn(0L);
+        when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
+        when(stockMovementRepository.countByPurchaseId(1)).thenReturn(0L);
 
         PurchaseDeletionResponse result = purchaseService.delete(1);
 
         assertThat(result.action()).isEqualTo(PurchaseDeletionAction.DELETED);
-        verify(purchaseItemRepository).deleteAllByPurchaseIdIn(List.of(1));
+        verify(purchaseRepository).flush();
         verify(purchaseRepository).delete(purchase);
         verify(supplierRepository, never()).delete(any());
         verify(productRepository, never()).delete(any());
@@ -275,6 +307,7 @@ class PurchaseServiceTest {
     private Product product(Long id) {
         Product product = org.mockito.Mockito.mock(Product.class);
         org.mockito.Mockito.lenient().when(product.getId()).thenReturn(id);
+        org.mockito.Mockito.lenient().when(product.isActive()).thenReturn(true);
         return product;
     }
 
@@ -287,8 +320,8 @@ class PurchaseServiceTest {
         purchase.setActive(true);
         purchase.setItems(List.of(newPurchaseItem(), newPurchaseItem()));
 
-        when(purchaseRepository.findById(2)).thenReturn(Optional.of(purchase));
-        when(stockMovementRepository.countByReasonContaining("Compra #2 recebida")).thenReturn(2L);
+        when(purchaseRepository.findLockedById(2)).thenReturn(Optional.of(purchase));
+        when(stockMovementRepository.countByPurchaseId(2)).thenReturn(2L);
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PurchaseDeletionResponse result = purchaseService.delete(2);
@@ -297,7 +330,7 @@ class PurchaseServiceTest {
         assertThat(purchase.getActive()).isFalse();
         assertThat(result.dependencies()).containsEntry("purchaseItems", 2L).containsEntry("stockMovements", 2L);
         verify(purchaseRepository, never()).delete(any(Purchase.class));
-        verify(purchaseItemRepository, never()).deleteAllByPurchaseIdIn(any());
+        verify(purchaseRepository, never()).flush();
     }
 
     @Test
@@ -309,8 +342,8 @@ class PurchaseServiceTest {
         purchase.setActive(true);
         purchase.setItems(List.of());
 
-        when(purchaseRepository.findById(3)).thenReturn(Optional.of(purchase));
-        when(stockMovementRepository.countByReasonContaining("Compra #3 recebida")).thenReturn(1L);
+        when(purchaseRepository.findLockedById(3)).thenReturn(Optional.of(purchase));
+        when(stockMovementRepository.countByPurchaseId(3)).thenReturn(1L);
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         PurchaseDeletionResponse result = purchaseService.delete(3);

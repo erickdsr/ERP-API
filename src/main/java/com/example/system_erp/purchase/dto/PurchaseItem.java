@@ -1,5 +1,6 @@
 package com.example.system_erp.purchase.dto;
 
+import jakarta.validation.constraints.Digits;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -21,7 +22,7 @@ public record PurchaseItem(
         @NotNull(message = "O custo unitário é obrigatório")
         @Positive
         @Schema(description = "Custo unitário", example = "12.50")
-        BigDecimal unitCost,
+        @Digits(integer = 17, fraction = 2) BigDecimal unitCost,
 
         @Schema(description = "Subtotal do item", example = "62.50")
         BigDecimal subtotal) {

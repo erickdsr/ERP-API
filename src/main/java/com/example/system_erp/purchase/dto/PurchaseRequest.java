@@ -16,11 +16,6 @@ public record PurchaseRequest(
         @Schema(description = "ID do fornecedor", example = "1")
         Integer supplierId,
 
-        @NotNull
-        @Positive
-        @Schema(description = "ID do funcionário que registra a compra", example = "4")
-        Integer employeeId,
-
         @Size(max = 255)
         @Schema(description = "Observação", example = "Compra mensal")
         String notes,
@@ -28,5 +23,5 @@ public record PurchaseRequest(
         @Valid
         @NotEmpty
         @Schema(description = "Itens da compra")
-        List<PurchaseItem> items) {
+        List<@NotNull PurchaseItem> items) {
 }

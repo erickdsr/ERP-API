@@ -14,6 +14,8 @@ import com.example.system_erp.purchase.entity.PurchaseItem;
 import com.example.system_erp.purchase.enums.Status;
 import com.example.system_erp.supplier.entity.Supplier;
 
+import com.example.system_erp.security.FinancialAccess;
+
 @Component
 public class PurchaseMapper {
 
@@ -50,7 +52,7 @@ public class PurchaseMapper {
                 .supplierName(purchase.getSupplier() == null ? null : purchase.getSupplier().getName())
                 .employeeId(purchase.getEmployee() == null ? null : purchase.getEmployee().getId())
                 .employeeName(purchase.getEmployee() == null ? null : purchase.getEmployee().getName())
-                .total(purchase.getTotal())
+                .total(FinancialAccess.canReadCosts() ? purchase.getTotal() : null)
                 .status(purchase.getStatus())
                 .active(purchase.getActive() == null || purchase.getActive())
                 .notes(purchase.getNotes())
@@ -64,8 +66,8 @@ public class PurchaseMapper {
         return com.example.system_erp.purchase.dto.PurchaseItem.builder()
                 .productId(item.getProduct() == null ? null : item.getProduct().getId())
                 .quantity(item.getQuantity())
-                .unitCost(item.getUnitCost())
-                .subtotal(item.getSubtotal())
+                .unitCost(FinancialAccess.canReadCosts() ? item.getUnitCost() : null)
+                .subtotal(FinancialAccess.canReadCosts() ? item.getSubtotal() : null)
                 .build();
     }
 

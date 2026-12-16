@@ -1,5 +1,6 @@
 package com.example.system_erp.sale.dto;
 
+import jakarta.validation.constraints.Digits;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -14,9 +15,9 @@ import lombok.Builder;
 @Builder
 public record SaleRequest(
         @NotNull @Positive @Schema(description = "ID do cliente", example = "3") Integer clientId,
-        @NotNull @Positive @Schema(description = "ID do funcionário", example = "4") Integer employeeId,
-        @PositiveOrZero @Schema(description = "Desconto geral", example = "20.50") BigDecimal discount,
+        @PositiveOrZero @Schema(description = "Desconto geral", example = "20.50")
+        @Digits(integer = 17, fraction = 2) BigDecimal discount,
         @Size(max = 255) @Schema(description = "Observações", example = "Venda balcão") String notes,
-        @Valid @NotEmpty List<SaleItem> items,
-        @Valid @NotEmpty List<SalePayment> payments) {
+        @Valid @NotEmpty List<@NotNull SaleItem> items,
+        @Valid @NotEmpty List<@NotNull SalePayment> payments) {
 }
