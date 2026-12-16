@@ -90,13 +90,12 @@ class SaleServiceTest {
 
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
-                .employeeId(2)
                 .discount(new BigDecimal("2.00"))
                 .notes("Venda teste")
                 .items(List.of(SaleItem.builder()
                         .productId(10L)
                         .quantity(2)
-                        .unitPrice(new BigDecimal("10.00"))
+                        .unitPrice(new BigDecimal("0.01"))
                         .discount(BigDecimal.ZERO)
                         .build()))
                 .payments(List.of(SalePayment.builder()
@@ -106,7 +105,7 @@ class SaleServiceTest {
                 .build();
 
         // Act
-        SaleResponse result = saleService.create(request);
+        SaleResponse result = saleService.create(request, 2);
 
         // Assert
         assertThat(result).isNotNull();
@@ -137,7 +136,6 @@ class SaleServiceTest {
 
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
-                .employeeId(2)
                 .discount(new BigDecimal("3.00"))
                 .items(List.of(SaleItem.builder()
                         .productId(10L)
@@ -152,7 +150,7 @@ class SaleServiceTest {
                 .build();
 
         // Act
-        SaleResponse result = saleService.create(request);
+        SaleResponse result = saleService.create(request, 2);
 
         // Assert
         assertThat(result.total()).isEqualByComparingTo("27.00");
@@ -176,7 +174,6 @@ class SaleServiceTest {
         when(paymentMethodRepository.findById(3)).thenReturn(Optional.of(paymentMethod));
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
-                .employeeId(2)
                 .discount(BigDecimal.ZERO)
                 .items(List.of(SaleItem.builder()
                         .productId(10L)
@@ -191,7 +188,7 @@ class SaleServiceTest {
                 .build();
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.create(request));
+        assertThrows(RuntimeException.class, () -> saleService.create(request, 2));
     }
 
     @Test
@@ -202,13 +199,12 @@ class SaleServiceTest {
 
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
-                .employeeId(2)
                 .items(List.of())
                 .payments(List.of())
                 .build();
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.create(request));
+        assertThrows(RuntimeException.class, () -> saleService.create(request, 2));
         verify(employeeRepository, never()).findById(any());
     }
 
@@ -225,13 +221,12 @@ class SaleServiceTest {
         when(productRepository.findById(10L)).thenReturn(Optional.empty());
         SaleRequest request = SaleRequest.builder()
                 .clientId(1)
-                .employeeId(2)
-                .items(List.of(SaleItem.builder().productId(10L).quantity(1).unitPrice(new BigDecimal("10.00")).build()))
+                .items(List.of(SaleItem.builder().productId(10L).quantity(1).unitPrice(new BigDecimal("0.01")).build()))
                 .payments(List.of())
                 .build();
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.create(request));
+        assertThrows(RuntimeException.class, () -> saleService.create(request, 2));
     }
 
     @Test
@@ -255,14 +250,17 @@ class SaleServiceTest {
         item2.setQuantity(1);
         sale.setItems(List.of(item1, item2));
 
-        when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
+        when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        saleService.finalize(1);
+        Employee actor = new Employee();
+        actor.setId(9);
+        when(employeeRepository.getReferenceById(9)).thenReturn(actor);
+        saleService.finalize(1, 9);
 
         // Assert
-        verify(stockService, times(2)).registerMovement(any(Product.class), any(Employee.class), any(), anyInt(), any(String.class));
+        verify(stockService, times(2)).registerMovement(any(Product.class), org.mockito.Mockito.same(actor), any(), anyInt(), any(String.class));
     }
 
     @Test
@@ -273,11 +271,11 @@ class SaleServiceTest {
         sale.setId(1);
         sale.setStatus(SaleStatus.PENDENTE);
         sale.setItems(List.of());
-        when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
+        when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        SaleResponse result = saleService.finalize(1);
+        SaleResponse result = saleService.finalize(1, 9);
 
         // Assert
         assertThat(result.status()).isEqualTo(SaleStatus.FINALIZADA);
@@ -289,10 +287,10 @@ class SaleServiceTest {
         // Arrange
         Sale sale = new Sale();
         sale.setStatus(SaleStatus.FINALIZADA);
-        when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
+        when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
 
         // Act & Assert
-        assertThrows(RuntimeException.class, () -> saleService.finalize(1));
+        assertThrows(RuntimeException.class, () -> saleService.finalize(1, 9));
         verify(stockService, never()).registerMovement(any(), any(), any(), anyInt(), any());
     }
 
@@ -302,7 +300,7 @@ class SaleServiceTest {
         // Arrange
         Sale sale = new Sale();
         sale.setStatus(SaleStatus.FINALIZADA);
-        when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
+        when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
 
         // Act & Assert
         assertThrows(RuntimeException.class, () -> saleService.cancel(1));
@@ -315,7 +313,7 @@ class SaleServiceTest {
         // Arrange
         Sale sale = new Sale();
         sale.setStatus(SaleStatus.PENDENTE);
-        when(saleRepository.findById(1)).thenReturn(Optional.of(sale));
+        when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
@@ -329,6 +327,7 @@ class SaleServiceTest {
         Product product = org.mockito.Mockito.mock(Product.class);
         org.mockito.Mockito.lenient().when(product.getId()).thenReturn(id);
         org.mockito.Mockito.lenient().when(product.getSalePrice()).thenReturn(salePrice);
+        org.mockito.Mockito.lenient().when(product.isActive()).thenReturn(true);
         return product;
     }
 }

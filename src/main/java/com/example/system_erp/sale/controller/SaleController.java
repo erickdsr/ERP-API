@@ -20,6 +20,9 @@ import com.example.system_erp.sale.service.SaleService;
 
 import static org.springframework.http.HttpStatus.CREATED;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/sales")
@@ -31,8 +34,8 @@ public class SaleController {
     @PostMapping
     @ResponseStatus(CREATED)
     @Operation(summary = "Create sale", description = "Registers a sale with its items and payments")
-    public SaleResponse create(@Valid @RequestBody SaleRequest dto) {
-        return saleService.create(dto);
+    public SaleResponse create(@Valid @RequestBody SaleRequest dto, @AuthenticationPrincipal Jwt jwt) {
+        return saleService.create(dto, Integer.valueOf(jwt.getClaimAsString("employee_id")));
     }
 
     @GetMapping
@@ -49,8 +52,8 @@ public class SaleController {
 
     @PatchMapping("/finalize/{id}")
     @Operation(summary = "Finalize sale", description = "Finalizes the sale identified by the provided ID")
-    public SaleResponse finalize(@PathVariable Integer id) {
-        return saleService.finalize(id);
+    public SaleResponse finalize(@PathVariable Integer id, @AuthenticationPrincipal Jwt jwt) {
+        return saleService.finalize(id, Integer.valueOf(jwt.getClaimAsString("employee_id")));
     }
 
     @PatchMapping("/cancel/{id}")
