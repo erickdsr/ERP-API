@@ -27,7 +27,7 @@ public class JwtService {
         this.expiration = expiration;
     }
 
-    public String generateToken(Object principal, Integer employeeId) {
+    public String generateToken(Object principal, Integer employeeId, Instant accountUpdatedAt) {
         UserDetails userDetails = (UserDetails) principal;
         Instant issuedAt = Instant.now();
         List<String> authorities = userDetails.getAuthorities().stream()
@@ -43,6 +43,7 @@ public class JwtService {
                 .issuedAt(issuedAt)
                 .expiresAt(issuedAt.plusMillis(expiration))
                 .claim("employee_id", employeeId.toString())
+                .claim("account_version", accountUpdatedAt.toString())
                 .claim("role", role)
                 .claim("authorities", authorities)
                 .build();

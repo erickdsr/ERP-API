@@ -38,7 +38,7 @@ class JwtServiceTest {
                 .authorities("ROLE_MANAGER")
                 .build();
 
-        String token = jwtService.generateToken(userDetails, 42);
+        String token = jwtService.generateToken(userDetails, 42, java.time.Instant.now());
         Jwt claims = jwtDecoder.decode(token);
 
         assertEquals("admin@email.com", claims.getSubject());

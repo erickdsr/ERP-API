@@ -154,6 +154,7 @@ class AuthFlowIntegrationTest {
                         .content(ownerUpdate))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.owner").value(true));
+        ownerToken = login(OWNER_EMAIL);
         mockMvc.perform(put("/employees/{id}", manager.getId())
                         .header(HttpHeaders.AUTHORIZATION, ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -161,6 +162,9 @@ class AuthFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value(false))
                 .andExpect(jsonPath("$.owner").value(false));
+        mockMvc.perform(get("/employees").header(HttpHeaders.AUTHORIZATION, managerToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
         mockMvc.perform(delete("/employees/{id}", manager.getId())
                         .header(HttpHeaders.AUTHORIZATION, ownerToken))
                 .andExpect(status().isOk());
@@ -178,6 +182,28 @@ class AuthFlowIntegrationTest {
 
         mockMvc.perform(get("/employees").header(HttpHeaders.AUTHORIZATION, login(employee.getEmail())))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsOldTokenAfterRoleChange() throws Exception {
+        var role = roleRepository.save(new Role(null, "STOCK", "Stock", null));
+        var employee = saveEmployee("stock@erp.test", "55555555555", role, false);
+        var token = login(employee.getEmail());
+        employee.setRole(roleRepository.save(new Role(null, "BUYER", "Buyer", null)));
+        employeeRepository.saveAndFlush(employee);
+        mockMvc.perform(get("/products").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/categories").header(HttpHeaders.AUTHORIZATION, login(employee.getEmail())))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test
+    void allowsAngularPreflight() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/products")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:4200")
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200"));
     }
 
     private String login(String email) throws Exception {

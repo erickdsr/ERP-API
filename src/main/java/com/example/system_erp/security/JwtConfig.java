@@ -1,5 +1,6 @@
 package com.example.system_erp.security;
 
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -15,6 +16,10 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
+import com.example.system_erp.employee.repository.EmployeeRepository;
+import com.example.system_erp.role.RoleNameNormalizer;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+
 @Configuration
 public class JwtConfig {
 
@@ -29,9 +34,23 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
-        return NimbusJwtDecoder.withSecretKey(jwtSecretKey)
+    JwtDecoder jwtDecoder(SecretKey jwtSecretKey, EmployeeRepository employees) {
+        var decoder = NimbusJwtDecoder.withSecretKey(jwtSecretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        return token -> {
+            var jwt = decoder.decode(token);
+            if (jwt.getSubject() == null) {
+                throw new BadJwtException("Missing subject");
+            }
+            employees.findByEmail(jwt.getSubject())
+                    .filter(e -> Boolean.TRUE.equals(e.getStatus()))
+                    .filter(e -> e.getId().toString().equals(jwt.getClaimAsString("employee_id")))
+                    .filter(e -> e.getUpdatedAt().toString().equals(jwt.getClaimAsString("account_version")))
+                    .filter(e -> List.of(RoleNameNormalizer.authority(e.getRole().getName()))
+                            .equals(jwt.getClaimAsStringList("authorities")))
+                    .orElseThrow(() -> new BadJwtException("Invalid account"));
+            return jwt;
+        };
     }
 }
