@@ -250,10 +250,15 @@ class SaleServiceTest {
         item2.setQuantity(1);
         sale.setItems(List.of(item1, item2));
 
+        Client client = new Client();
+        client.setId(3);
+        sale.setClient(client);
+        when(clientRepository.findLockedByIdAndStatusTrue(3)).thenReturn(Optional.of(client));
         when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
+        when(productRepository.findByIdInAndActiveTrueOrderByIdAsc(List.of(10L))).thenReturn(List.of(product));
         Employee actor = new Employee();
         actor.setId(9);
         when(employeeRepository.getReferenceById(9)).thenReturn(actor);
@@ -271,6 +276,10 @@ class SaleServiceTest {
         sale.setId(1);
         sale.setStatus(SaleStatus.PENDENTE);
         sale.setItems(List.of());
+        Client client = new Client();
+        client.setId(3);
+        sale.setClient(client);
+        when(clientRepository.findLockedByIdAndStatusTrue(3)).thenReturn(Optional.of(client));
         when(saleRepository.findLockedById(1)).thenReturn(Optional.of(sale));
         when(saleRepository.save(any(Sale.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

@@ -17,6 +17,7 @@ import com.example.system_erp.deletion.DeletionService;
 import com.example.system_erp.product.dto.ProductRequest;
 import com.example.system_erp.product.dto.ProductResponse;
 import com.example.system_erp.product.entity.Product;
+import com.example.system_erp.product.exception.ProductBusinessRuleException;
 import com.example.system_erp.product.exception.ProductNotFoundException;
 import com.example.system_erp.product.exception.ProductRelatedEntityNotFoundException;
 import com.example.system_erp.product.mapper.ProductMapper;
@@ -63,6 +64,10 @@ public class ProductService {
 
     @Transactional
     public ProductResponse create(ProductRequest dto) {
+        requireCostPermission();
+        if (dto.costPrice() == null) {
+            throw new ProductBusinessRuleException("O preco de custo e obrigatorio no cadastro");
+        }
         Category category = findCategory(dto.categoryId());
         Supplier supplier = findSupplier(dto.supplierId());
         productValidator.validate(dto, null);
@@ -73,10 +78,16 @@ public class ProductService {
 
     @Transactional
     public ProductResponse update(Long id, ProductRequest dto) {
-        Product existingProduct = productRepository.findById(id)
+        if (dto.costPrice() != null) {
+            requireCostPermission();
+        }
+        Product existingProduct = productRepository.findLockedById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
         Category category = findCategory(dto.categoryId());
         Supplier supplier = findSupplier(dto.supplierId());
+        if (dto.costPrice() == null) {
+            dto = dto.toBuilder().costPrice(existingProduct.getCostPrice()).build();
+        }
         productValidator.validate(dto, existingProduct.getId());
 
         Product updatedProduct = productMapper.updatedEntity(existingProduct, dto, category, supplier);
@@ -91,6 +102,12 @@ public class ProductService {
     @Transactional(readOnly = true)
     public DeletionReport getDeletionReport(Long id) {
         return deletionService.reportProduct(id);
+    }
+
+    private void requireCostPermission() {
+        if (!FinancialAccess.canReadCosts()) {
+            throw new AccessDeniedException("Only managers can set product costs");
+        }
     }
 
     private Category findCategory(Integer id) {

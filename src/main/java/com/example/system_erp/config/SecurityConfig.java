@@ -92,6 +92,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/categories", "/categories/**").hasAnyRole(MANAGER, STOCK)
                         .requestMatchers("/categories", "/categories/**").hasRole(MANAGER)
                         .requestMatchers(HttpMethod.GET, "/products", "/products/**").hasAnyRole(MANAGER, SALESPERSON, STOCK, BUYER)
+                        .requestMatchers(HttpMethod.POST, "/products").hasRole(MANAGER)
                         .requestMatchers("/products", "/products/**").hasAnyRole(MANAGER, STOCK)
                         .requestMatchers(HttpMethod.GET, "/stock", "/stock/**").hasAnyRole(MANAGER, STOCK, BUYER)
                         .requestMatchers("/stock", "/stock/**").hasAnyRole(MANAGER, STOCK)

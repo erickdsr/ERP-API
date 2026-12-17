@@ -18,6 +18,7 @@ import com.example.system_erp.purchase.entity.Purchase;
 import com.example.system_erp.purchase.entity.PurchaseItem;
 import com.example.system_erp.purchase.enums.PurchaseDeletionAction;
 import com.example.system_erp.purchase.enums.Status;
+import com.example.system_erp.purchase.exception.PurchaseBusinessRuleException;
 import com.example.system_erp.purchase.exception.PurchaseNotFoundException;
 import com.example.system_erp.purchase.exception.PurchaseRelatedEntityNotFoundException;
 import com.example.system_erp.purchase.mapper.PurchaseMapper;
@@ -81,17 +82,22 @@ public class PurchaseService {
         Purchase purchase = purchaseRepository.findLockedById(id)
                 .orElseThrow(() -> new PurchaseNotFoundException(id));
         purchaseValidator.validateCanConfirm(purchase);
+        supplierRepository.findLockedByIdAndStatusTrue(purchase.getSupplier().getId())
+                .orElseThrow(() -> new PurchaseBusinessRuleException("Inactive supplier"));
 
-        purchase.setStatus(Status.RECEBIDA);
-        for (PurchaseItem item : purchase.getItems().stream()
-                    .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {
-            stockService.registerMovement(
-                    item.getProduct(),
-                    employeeRepository.getReferenceById(actorId),
-                    StockMovementType.ENTRADA,
-                    item.getQuantity(),
-                    "Compra #" + purchase.getId() + " recebida", purchase);
+        var items = purchase.getItems().stream()
+                .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
+        var productIds = items.stream().map(i -> i.getProduct().getId()).distinct().toList();
+        if (!productIds.isEmpty()
+                && productRepository.findByIdInAndActiveTrueOrderByIdAsc(productIds).size() != productIds.size()) {
+            throw new PurchaseBusinessRuleException("Inactive product");
         }
+
+        for (PurchaseItem item : items) {
+            stockService.registerMovement(item.getProduct(), employeeRepository.getReferenceById(actorId),
+                    StockMovementType.ENTRADA, item.getQuantity(), "Compra #" + purchase.getId() + " recebida", purchase);
+        }
+        purchase.setStatus(Status.RECEBIDA);
         return purchaseMapper.toResponse(purchaseRepository.save(purchase));
     }
 

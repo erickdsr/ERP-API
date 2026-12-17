@@ -195,17 +195,23 @@ class PurchaseServiceTest {
         purchase.setEmployee(employee);
 
         com.example.system_erp.purchase.entity.PurchaseItem item1 = newPurchaseItem();
-        item1.setProduct(org.mockito.Mockito.mock(Product.class));
+        item1.setProduct(product(10L));
         item1.setQuantity(2);
         com.example.system_erp.purchase.entity.PurchaseItem item2 = newPurchaseItem();
-        item2.setProduct(org.mockito.Mockito.mock(Product.class));
+        item2.setProduct(product(11L));
         item2.setQuantity(1);
         purchase.setItems(List.of(item1, item2));
 
+        Supplier supplier = new Supplier();
+        supplier.setId(3);
+        purchase.setSupplier(supplier);
+        when(supplierRepository.findLockedByIdAndStatusTrue(3)).thenReturn(Optional.of(supplier));
         when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
+        when(productRepository.findByIdInAndActiveTrueOrderByIdAsc(List.of(10L, 11L)))
+                .thenReturn(List.of(item1.getProduct(), item2.getProduct()));
         Employee actor = new Employee();
         actor.setId(9);
         when(employeeRepository.getReferenceById(9)).thenReturn(actor);
@@ -223,6 +229,10 @@ class PurchaseServiceTest {
         purchase.setId(1);
         purchase.setStatus(Status.PENDENTE);
         purchase.setItems(List.of());
+        Supplier supplier = new Supplier();
+        supplier.setId(3);
+        purchase.setSupplier(supplier);
+        when(supplierRepository.findLockedByIdAndStatusTrue(3)).thenReturn(Optional.of(supplier));
         when(purchaseRepository.findLockedById(1)).thenReturn(Optional.of(purchase));
         when(purchaseRepository.save(any(Purchase.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

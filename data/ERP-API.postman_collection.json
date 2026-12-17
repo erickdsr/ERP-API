@@ -456,7 +456,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Somente MANAGER pode criar produtos. O custo inicial é obrigatório."
           },
           "event": [
             {
@@ -514,13 +515,14 @@
             "url": "{{baseUrl}}/products/{{productId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Part updated\",\n  \"brand\": \"Test\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"partNumber\": \"T01\",\n  \"costPrice\": 4,\n  \"salePrice\": 10,\n  \"unit\": \"UN\",\n  \"status\": true\n}",
+              "raw": "{\n  \"name\": \"Part updated\",\n  \"brand\": \"Test\",\n  \"categoryId\": {{categoryId}},\n  \"supplierId\": {{supplierId}},\n  \"partNumber\": \"T01\",\n  \"salePrice\": 10,\n  \"unit\": \"UN\",\n  \"status\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Edição operacional para STOCK ou MANAGER. Omitir costPrice preserva o custo. Apenas MANAGER pode informar um novo valor."
           },
           "event": [
             {

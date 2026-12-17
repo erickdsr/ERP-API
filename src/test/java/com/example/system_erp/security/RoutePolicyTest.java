@@ -104,7 +104,11 @@ class RoutePolicyTest {
             case "categories" -> read ? stock : managers;
             case "clients", "sales", "payment-methods" -> Set.of("MANAGER", "SALESPERSON");
             case "suppliers" -> purchasing;
-            case "products" -> read ? Set.of("MANAGER", "STOCK", "BUYER", "SALESPERSON") : stock;
+            case "products" -> switch (method) {
+                case "GET" -> Set.of("MANAGER", "STOCK", "BUYER", "SALESPERSON");
+                case "POST" -> managers;
+                default -> stock;
+            };
             case "stock" -> read ? purchasing : stock;
             case "purchases" -> method.equals("DELETE") ? managers : purchasing;
             default -> throw new AssertionError("Review new route " + path);

@@ -19,9 +19,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.test.annotation.DirtiesContext;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import com.example.system_erp.sale.exception.SaleBusinessRuleException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -304,6 +311,74 @@ class SalePersistenceIntegrationTest {
                 .items(List.of(com.example.system_erp.purchase.dto.PurchaseItem.builder()
                         .productId(data.product.getId()).quantity(4).unitCost(BigDecimal.ONE).build()))
                 .build();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"clients", "products"})
+    void inactiveReferenceStopsFinalization(String table) {
+        var data = createTestData();
+        var request = saleRequest(data.client.getId(), data.product.getId(), data.paymentMethod.getId(), 2);
+        var sale = saleService.create(request, data.employee.getId());
+        deactivate(table, table.equals("clients") ? data.client.getId() : data.product.getId());
+
+        assertThatThrownBy(() -> saleService.finalize(sale.id(), data.employee.getId()))
+                .isInstanceOf(SaleBusinessRuleException.class);
+        assertThat(saleService.findById(sale.id()).status()).isEqualTo(SaleStatus.PENDENTE);
+        assertThat(saleService.cancel(sale.id()).status()).isEqualTo(SaleStatus.CANCELADA);
+        assertNoMovements(data);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"suppliers", "products"})
+    void inactiveReferenceStopsReceipt(String table) {
+        var data = createTestData();
+        var request = purchaseRequest(data);
+        var purchase = purchaseService.create(request, data.employee.getId());
+        deactivate(table, table.equals("suppliers") ? request.supplierId() : data.product.getId());
+
+        assertThatThrownBy(() -> purchaseService.confirm(purchase.id(), data.employee.getId()))
+                .isInstanceOf(PurchaseBusinessRuleException.class);
+        assertThat(purchaseService.findById(purchase.id()).status().name()).isEqualTo("PENDENTE");
+        assertThat(purchaseService.cancel(purchase.id()).status().name()).isEqualTo("CANCELADA");
+        assertNoMovements(data);
+    }
+
+    private void deactivate(String table, long id) {
+        entityManager.flush();
+        assertThat(entityManager.createNativeQuery("update " + table + " set status = false where id = ?1")
+                .setParameter(1, id).executeUpdate()).isOne();
+        entityManager.clear();
+    }
+
+    private void assertNoMovements(TestData data) {
+        assertThat(stockMovementRepository.findByProductId(data.product.getId())).isEmpty();
+        assertThat(stockRepository.findByProductId(data.product.getId()).orElseThrow().getQuantity()).isEqualTo(10);
+    }
+
+    @Test
+    void stockCanEditMetadataWithoutReadingOrChangingTheManagersCost() throws Exception {
+        var data = createTestData();
+        var supplierId = purchaseRequest(data).supplierId();
+        var path = "/products/" + data.product.getId();
+        var body = """
+                {"name":"Updated","partNumber":"P-1","brand":"Test","supplierId":%d,
+                 "categoryId":%d,"unit":"UN","salePrice":10,"status":true}
+                """.formatted(supplierId, data.product.getCategory().getId());
+        var manager = user("manager").roles("MANAGER");
+        var stock = user("stock").roles("STOCK");
+        var priced = body.replace("\"salePrice\"", "\"costPrice\":7,\"salePrice\"");
+        mvc.perform(put(path).with(manager).contentType("application/json").content(priced))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.costPrice").value(7.0));
+        entityManager.flush();
+        entityManager.clear();
+        mvc.perform(put(path).with(stock).contentType("application/json").content(body.replace("Updated", "Operational")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.costPrice").doesNotExist());
+        mvc.perform(put(path).with(stock).contentType("application/json").content(priced))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        entityManager.flush();
+        entityManager.clear();
+        mvc.perform(get(path).with(manager)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Operational")).andExpect(jsonPath("$.costPrice").value(7.0));
     }
 
     private TestData createTestData() {
