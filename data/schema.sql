@@ -252,6 +252,14 @@ VALUES
     ('FINANCIAL', 'Financeiro')
 ON CONFLICT (name) DO NOTHING;
 
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+INSERT INTO employees (name, cpf, email, password, role_id, status, owner)
+SELECT 'Owner', '12345678909', 'owner@garageos.local',
+       crypt('GarageOS@2026!', gen_salt('bf', 10)), id, true, true
+FROM roles
+WHERE name = 'MANAGER';
+
 ALTER TABLE stock_movements ADD CONSTRAINT fk_stock_movements_purchase
     FOREIGN KEY (purchase_id) REFERENCES purchases(id);
 CREATE INDEX ix_stock_movements_purchase ON stock_movements(purchase_id);

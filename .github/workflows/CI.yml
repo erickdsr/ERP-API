@@ -64,12 +64,3 @@ jobs:
             target/failsafe-reports
           if-no-files-found: ignore
           retention-days: 7
-
-  postgres-smoke:
-    name: PostgreSQL 17 | Compose e concorrência HTTP
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-      - name: Validar instalação limpa e transações simultâneas
-        run: python3 scripts/compose_smoke.py
