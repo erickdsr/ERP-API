@@ -129,7 +129,7 @@ Após a implementação:
 Não realize commits, pushes ou alterações de branches
 sem solicitação explícita do desenvolvedor.
 
-## Convenções do backend do GarageOS
+## Convenções do backend do ERP
 
 ### Organização e nomenclatura
 

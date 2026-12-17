@@ -88,8 +88,8 @@ Para uma instalação sem Docker, aplique esse arquivo com `psql -X -v ON_ERROR_
 A API usa `ddl-auto=validate` e inicialização SQL desativada. O esquema cria os perfis
 e um gerente proprietário (`owner=true`) automaticamente:
 
-- E-mail: `owner@garageos.local`
-- Senha inicial: `GarageOS@2026!`
+- E-mail: `owner@erp.local`
+- Senha inicial: `ERP@2026!`
 - CPF de exemplo: `12345678909`
 
 O PostgreSQL gera um hash BCrypt para a senha ao executar o `INSERT`. Altere a senha e
