@@ -58,7 +58,7 @@ Cada célula vale para as rotas existentes na seção correspondente. Os nomes a
 | Clientes `/clients` | Todas | Todas | — | — | - |
 | Fornecedores `/suppliers` | Todas | — | Todas | Todas | - |
 | Categorias `/categories` | Todas | — | GET | — | - |
-| Produtos `/products` | Todas | GET | Todas | GET | - |
+| Produtos `/products` | Todas | GET | GET, PUT sem custo e DELETE | GET | - |
 | Estoque `/stock` | Todas | — | Todas | GET | - |
 | Compras `/purchases` | Todas | — | Todas, exceto DELETE | Todas, exceto DELETE | - |
 | Vendas `/sales` | Todas | Todas | — | — | - |
@@ -162,8 +162,8 @@ Quando usado, `ApiErrorResponse` contém `status`, `code`, `message` e pode traz
 |---|---|---|
 | `GET /products` | Lista paginada com `includeInactive`, `page`, `size` e `sort`. | `200 Page<ProductResponse>` |
 | `GET /products/{id}` | Consulta um produto. | `200 ProductResponse` |
-| `POST /products` | Cria com `ProductRequest`. | `201 ProductResponse` |
-| `PUT /products/{id}` | Atualiza com `ProductRequest`. | `200 ProductResponse` |
+| `POST /products` | Somente `MANAGER`. Cria com `ProductRequest` incluindo custo. | `201 ProductResponse` |
+| `PUT /products/{id}` | Atualiza com `ProductRequest`. `STOCK` deve omitir o custo. | `200 ProductResponse` |
 | `GET /products/{id}/deletion-report` | Consulta vínculos de estoque, compras e vendas. | `200 DeletionReport` |
 | `DELETE /products/{id}` | Exclui ou desativa conforme os vínculos. | `204`, corpo vazio |
 
@@ -173,10 +173,12 @@ Quando usado, `ApiErrorResponse` contém `status`, `code`, `message` e pode traz
 |---|---|
 | `name`, `partNumber`, `brand` | Obrigatórios. Nome até 150, número da peça até 50, marca até 80. `partNumber` é único sem distinção entre maiúsculas e minúsculas. |
 | `categoryId`, `supplierId` | IDs positivos de cadastros existentes, obrigatórios no `POST` e no `PUT`. |
-| `costPrice`, `salePrice`, `unit` | Obrigatórios. Preços maiores ou iguais a zero. Unidades aceitas `UN`, `CX`, `KT`. |
+| `costPrice`, `salePrice`, `unit` | Preço de venda e unidade obrigatórios. Custo obrigatório somente no POST. Preços não negativos com até duas casas decimais. Unidades aceitas `UN`, `CX`, `KT`. |
 | `description`, `barCode` | Opcionais. Descrição até 255. Código de barras com até 14 dígitos, único quando preenchido. Preserve zeros à esquerda usando string. |
 | `allowSaleBelowCost` | Booleano opcional. Para salvar com `salePrice < costPrice`, envie `true` depois da confirmação na interface. |
 | `status` | Envie explicitamente `true` ou `false`. O DTO usa um booleano primitivo e assume `false` quando omitido. |
+
+**Formulário Angular.** Para `STOCK`, esconda a ação de criar produto e remova `costPrice` do objeto enviado no PUT. Não preencha custo com zero. O servidor preserva o custo persistido sob bloqueio quando o campo está ausente ou nulo. Qualquer valor de custo enviado por `STOCK` resulta em `403`. A resposta segue sem valor de custo para esse perfil. O gerente pode atualizar o custo ou omiti-lo para manter o atual. O POST sem custo pelo gerente retorna `400`. A regra de venda abaixo do custo usa o custo efetivo. O `unitCost` de uma compra continua sendo o preço negociado do item e não atualiza o custo do catálogo.
 
 `ProductResponse` contém `id`, `name`, `description`, `partNumber`, `barCode`, `brand`, `categoryId`, `categoryName`, `supplierId`, `supplierName`, `costPrice`, `salePrice`, `unit`, `status`, `createdAt` e `updatedAt`. Fornecedor pode vir `null` em dados legados. A criação do produto é independente do cadastro de estoque. [Controller](src/main/java/com/example/system_erp/product/controller/ProductController.java) · [DTOs](src/main/java/com/example/system_erp/product/dto) Apenas `MANAGER` recebe o custo.
 

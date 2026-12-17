@@ -36,6 +36,31 @@ import com.example.system_erp.supplier.repository.SupplierRepository;
 
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
+    @org.junit.jupiter.api.BeforeEach
+    void manager() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("manager", null, "ROLE_MANAGER"));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void creationRequiresManagerAndCost() {
+        var withoutCost = validRequest().toBuilder().costPrice(null).build();
+        assertThrows(com.example.system_erp.product.exception.ProductBusinessRuleException.class,
+                () -> productService.create(withoutCost));
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("stock", null, "ROLE_STOCK"));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> productService.create(validRequest()));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> productService.update(1L, validRequest()));
+        verify(productRepository, never()).save(any());
+    }
+
 
     @Mock
     private ProductRepository productRepository;

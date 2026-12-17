@@ -14,7 +14,7 @@ import com.example.system_erp.product.enums.Unit;
 
 import lombok.Builder;
 
-@Builder
+@Builder(toBuilder = true)
 public record ProductRequest(
         @NotBlank
         @Size(max = 150)
@@ -50,9 +50,8 @@ public record ProductRequest(
         @Schema(description = "ID do fornecedor principal", example = "2")
         Integer supplierId,
 
-        @NotNull(message = "O preco de custo e obrigatorio")
         @PositiveOrZero(message = "O preco de custo nao pode ser negativo")
-        @Schema(description = "Preço de custo", example = "10.00")
+        @Schema(description = "Somente MANAGER. Obrigatorio no POST. Omitir ou enviar null no PUT preserva o custo.", example = "10.00")
         @Digits(integer = 17, fraction = 2) BigDecimal costPrice,
 
         @NotNull(message = "O preco de venda e obrigatorio")

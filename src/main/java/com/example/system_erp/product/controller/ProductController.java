@@ -52,13 +52,13 @@ public class ProductController {
 
     @PostMapping
     @ResponseStatus(CREATED)
-    @Operation(summary = "Create a new product", description = "Creates a new product with the supplied information")
+    @Operation(summary = "Create a new product", description = "Creates a product with a required cost (MANAGER only) with the supplied information")
     public ProductResponse create(@Valid @RequestBody ProductRequest dto) {
         return productService.create(dto);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Update a product", description = "Updates the existing product information for the specified identifier")
+    @Operation(summary = "Update a product", description = "Updates a product. STOCK must omit costPrice. A missing or null cost preserves its current value")
     public ProductResponse update(@PathVariable Long id, @RequestBody @Valid ProductRequest dto) {
         return productService.update(id, dto);
     }

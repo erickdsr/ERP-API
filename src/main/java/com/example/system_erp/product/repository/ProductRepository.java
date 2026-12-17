@@ -18,6 +18,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByIdInAndActiveTrueOrderByIdAsc(List<Long> ids);
 
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Product> findLockedById(Long id);
+
     Optional<Product> findByBarCode(String barCode);
     Optional<Product> findByPartNumberIgnoreCase(String partNumber);
 

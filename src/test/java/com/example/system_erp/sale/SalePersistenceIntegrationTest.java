@@ -19,6 +19,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.test.annotation.DirtiesContext;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -350,6 +353,32 @@ class SalePersistenceIntegrationTest {
     private void assertNoMovements(TestData data) {
         assertThat(stockMovementRepository.findByProductId(data.product.getId())).isEmpty();
         assertThat(stockRepository.findByProductId(data.product.getId()).orElseThrow().getQuantity()).isEqualTo(10);
+    }
+
+    @Test
+    void stockCanEditMetadataWithoutReadingOrChangingTheManagersCost() throws Exception {
+        var data = createTestData();
+        var supplierId = purchaseRequest(data).supplierId();
+        var path = "/products/" + data.product.getId();
+        var body = """
+                {"name":"Updated","partNumber":"P-1","brand":"Test","supplierId":%d,
+                 "categoryId":%d,"unit":"UN","salePrice":10,"status":true}
+                """.formatted(supplierId, data.product.getCategory().getId());
+        var manager = user("manager").roles("MANAGER");
+        var stock = user("stock").roles("STOCK");
+        var priced = body.replace("\"salePrice\"", "\"costPrice\":7,\"salePrice\"");
+        mvc.perform(put(path).with(manager).contentType("application/json").content(priced))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.costPrice").value(7.0));
+        entityManager.flush();
+        entityManager.clear();
+        mvc.perform(put(path).with(stock).contentType("application/json").content(body.replace("Updated", "Operational")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.costPrice").doesNotExist());
+        mvc.perform(put(path).with(stock).contentType("application/json").content(priced))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        entityManager.flush();
+        entityManager.clear();
+        mvc.perform(get(path).with(manager)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Operational")).andExpect(jsonPath("$.costPrice").value(7.0));
     }
 
     private TestData createTestData() {
