@@ -124,7 +124,7 @@ Não aplique V001 e V002 em sequência sobre uma instalação nova.
   após alterações cadastrais ou atualização desta versão. A validade padrão é de 24 horas.
   `JWT_EXPIRATION_MS` recebe milissegundos e `expires_in` informa segundos. A renovação exige
   novo `POST /auth/login`. Não existe refresh automático nem endpoint de refresh. Token inválido resulta em `401`, acesso insuficiente em `403`.
-- Somente `MANAGER` recebe `costPrice`, `unitCost`, subtotais de compra e total de compra.
+- Somente `MANAGER` cria produtos e define o preço de custo. No PUT, `STOCK` deve omitir `costPrice` para manter o custo existente. Somente `MANAGER` recebe `costPrice`, `unitCost`, subtotais de compra e total de compra.
   Os demais perfis autorizados recebem esses campos nulos. Os preços de venda continuam disponíveis no catálogo.
   `FINANCIAL` segue sem rotas de negócio. Consulte a [matriz](memory.md#matriz-de-acesso).
 - Omita `employeeId` na criação de vendas e compras. O token identifica o responsável e também quem recebe ou finaliza.
@@ -175,6 +175,20 @@ Um interceptor de teste interrompe a execução após os filtros, antes de qualq
 As regras de negócio, como a hierarquia entre gerentes, têm testes próprios.
 `SalePersistenceIntegrationTest` usa H2 e transações distintas para verificar vendas concorrentes
 e a confirmação simultânea da mesma compra. A suíte Maven não inicia o Docker.
+
+### Instalação limpa e concorrência em PostgreSQL 17
+
+Execute `python scripts/compose_smoke.py` no Windows ou `python3 scripts/compose_smoke.py` no Linux,
+na raiz do repositório. Requer Python 3.10 ou superior, Docker em execução com contêineres Linux
+e Compose 2.24.4 ou mais recente. A suíte Maven continua independente de Docker.
+O job `postgres-smoke` da CI executa o mesmo script.
+
+O script cria um projeto Compose temporário com volume próprio, uma porta local dinâmica e segredos
+aleatórios. Valida esquema, bootstrap, login, cadastros, edição operacional sem custo, saldo inicial,
+cancelamentos e histórico. Testa duas confirmações da mesma compra e duas vendas em disputa por saldo.
+Para cada cenário, uma transação de teste segura a linha de estoque até o PostgreSQL registrar as
+duas solicitações bloqueadas. Após a liberação, o teste exige um sucesso e uma rejeição, com saldos de
+2, 10 e 3 e apenas três movimentos no histórico. A limpeza remove os recursos do projeto temporário.
 
 ## Estrutura do projeto
 
