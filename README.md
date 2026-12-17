@@ -42,17 +42,15 @@ docker compose up --build
 
 A API ficará disponível em `http://localhost:8080`. O PostgreSQL será iniciado no banco `system_erp` e os dados serão mantidos no volume `postgres_data`.
 
-Se você já tiver um volume criado pela configuração anterior, o PostgreSQL não renomeia automaticamente o banco existente `system_oficina`. Antes de subir o backend com esse volume, renomeie o banco existente para `system_erp` ou migre os dados para um novo volume.
+Um volume existente não é reinicializado ao subir o Compose. O cadastro automático
+do proprietário acontece apenas quando o PostgreSQL cria um volume vazio.
 
 ## Executar a API localmente
 
-Inicie somente o banco de dados:
-
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres
-```
-
-Defina no ambiente do terminal as variáveis `SPRING_DATASOURCE_PASSWORD` e `JWT_SECRET`, com um segredo de pelo menos 32 caracteres. As demais configurações de conexão usam os valores locais padrão descritos em `src/main/resources/application.properties`.
+Use um PostgreSQL acessível pela máquina local. Defina no ambiente do terminal
+`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
+e `JWT_SECRET`, com um segredo JWT de pelo menos 32 caracteres. A conexão JDBC
+é configurada em `src/main/resources/application.properties`.
 
 Inicie a aplicação com o Maven Wrapper:
 
@@ -87,36 +85,22 @@ dados, mantendo a conta ativa e o perfil `MANAGER`.
 
 O PostgreSQL no Compose aplica `data/schema.sql` no primeiro uso de um volume vazio.
 Para uma instalação sem Docker, aplique esse arquivo com `psql -X -v ON_ERROR_STOP=1 -f data/schema.sql` na base nova.
-A API usa `ddl-auto=validate` e inicialização SQL desativada. O esquema contém os perfis, sem contas pré-configuradas.
+A API usa `ddl-auto=validate` e inicialização SQL desativada. O esquema cria os perfis
+e um gerente proprietário (`owner=true`) automaticamente:
 
-Com a tabela de funcionários vazia, gere um hash BCrypt localmente com `BCryptPasswordEncoder` e uma senha exclusiva.
-Execute `docker compose exec postgres psql -X -U postgres -d system_erp -f /bootstrap.sql`
-ou use `psql -X -f data/bootstrap.sql` conectado à base nova. Informe nome, CPF, e-mail e o hash.
-Confira que foi inserido exatamente um gerente ativo com `owner=true` antes de liberar o acesso.
-Mantenha o hash e a senha fora do repositório.
+- E-mail: `owner@garageos.local`
+- Senha inicial: `GarageOS@2026!`
+- CPF de exemplo: `12345678909`
+
+O PostgreSQL gera um hash BCrypt para a senha ao executar o `INSERT`. Altere a senha e
+os dados de exemplo após o primeiro acesso. Em um volume existente, o Compose não
+executa novamente o SQL de inicialização.
 
 ### Bases existentes
 
-Pare a API, faça backup e valide a restauração em ambiente descartável. Confira a versão e o histórico
-de permissões antes de aplicar os arquivos de `data/migrations` em ordem com `psql -X -v ON_ERROR_STOP=1`.
-Registre externamente a versão aplicada. Use uma sessão com a conexão apontada explicitamente para a cópia.
-O esquema inicial completo é exclusivo de instalações novas.
-
-1. `V001__owner.sql` exige um proprietário ativo válido. Na ausência dele, após confirmar a identidade,
-   use `SET erp.owner_id = 'ID_CONFIRMADO'` na mesma sessão antes de carregar o arquivo com `\i`.
-   A migração preserva o proprietário, converte contas `ADMIN` em `MANAGER` sem promover os demais a proprietários
-   e mantém contas inativas desativadas. Revise os demais gerentes e troque qualquer senha inicial antiga.
-2. `V002__purchase_history.sql` exige o esquema de compras com `purchase_items` e `stock_movements`.
-   O vínculo legado exige o motivo exato, o produto e a quantidade. Revise antes os motivos editados ou ausentes.
-   Referências a compras sem correspondência reconhecida contendo “compra” interrompem a transação.
-   Confira saldos, histórico, vínculos e proprietário antes da retomada. Em caso de divergência restaure o backup.
-
-O Flyway ofereceria histórico e verificação de checksums. O processo segue manual enquanto a seleção de proprietário,
-a reconciliação do legado e a identificação da versão inicial exigirem revisão por base.
-Uma base criada pelo Compose já inclui o esquema final. Habilitar uma linha de base automática
-em qualquer esquema preenchido poderia ignorar mudanças necessárias ou reaplicar a coluna `purchase_id`.
-Antes de adotar Flyway, estabeleça uma versão de referência verificável para cada esquema legado.
-Não aplique V001 e V002 em sequência sobre uma instalação nova.
+`data/schema.sql` inicializa bases novas. Para usar uma base existente, confira se
+ela já possui a estrutura esperada pela aplicação antes de iniciá-la. A aplicação
+usa `ddl-auto=validate` e não altera o esquema automaticamente.
 
 ### Contratos de acesso e estoque
 
@@ -175,20 +159,6 @@ Um interceptor de teste interrompe a execução após os filtros, antes de qualq
 As regras de negócio, como a hierarquia entre gerentes, têm testes próprios.
 `SalePersistenceIntegrationTest` usa H2 e transações distintas para verificar vendas concorrentes
 e a confirmação simultânea da mesma compra. A suíte Maven não inicia o Docker.
-
-### Instalação limpa e concorrência em PostgreSQL 17
-
-Execute `python scripts/compose_smoke.py` no Windows ou `python3 scripts/compose_smoke.py` no Linux,
-na raiz do repositório. Requer Python 3.10 ou superior, Docker em execução com contêineres Linux
-e Compose 2.24.4 ou mais recente. A suíte Maven continua independente de Docker.
-O job `postgres-smoke` da CI executa o mesmo script.
-
-O script cria um projeto Compose temporário com volume próprio, uma porta local dinâmica e segredos
-aleatórios. Valida esquema, bootstrap, login, cadastros, edição operacional sem custo, saldo inicial,
-cancelamentos e histórico. Testa duas confirmações da mesma compra e duas vendas em disputa por saldo.
-Para cada cenário, uma transação de teste segura a linha de estoque até o PostgreSQL registrar as
-duas solicitações bloqueadas. Após a liberação, o teste exige um sucesso e uma rejeição, com saldos de
-2, 10 e 3 e apenas três movimentos no histórico. A limpeza remove os recursos do projeto temporário.
 
 ## Estrutura do projeto
 
