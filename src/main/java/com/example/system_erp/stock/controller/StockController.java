@@ -3,7 +3,10 @@ package com.example.system_erp.stock.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import static org.springframework.data.domain.Sort.Direction.ASC;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -40,9 +43,9 @@ public class StockController {
     }
 
     @GetMapping
-    @Operation(summary = "List stock", description = "Returns all stock records")
-    public List<StockResponse> list() {
-        return stockService.list();
+    @Operation(summary = "List stock", description = "Returns stock records with pagination")
+    public Page<StockResponse> list(@PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return stockService.list(pageable);
     }
 
     @GetMapping("/{id}")
@@ -52,9 +55,9 @@ public class StockController {
     }
 
     @GetMapping("/low")
-    @Operation(summary = "List low stock", description = "Returns stock below its minimum threshold")
-    public List<StockResponse> listLow() {
-        return stockService.listLow();
+    @Operation(summary = "List low stock", description = "Returns stock below its minimum threshold with pagination")
+    public Page<StockResponse> listLow(@PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return stockService.listLow(pageable);
     }
 
     @PatchMapping("/{id}")
@@ -64,14 +67,15 @@ public class StockController {
     }
 
     @GetMapping("/movements")
-    @Operation(summary = "List stock movements", description = "Returns all stock movement records")
-    public List<StockMovement> listMovements() {
-        return stockService.listMovements();
+    @Operation(summary = "List stock movements", description = "Returns stock movement records with pagination")
+    public Page<StockMovement> listMovements(@PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return stockService.listMovements(pageable);
     }
 
     @GetMapping("/movements/{productId}")
-    @Operation(summary = "List movements by product", description = "Returns movement history for a product")
-    public List<StockMovement> listMovementsByProduct(@PathVariable Long productId) {
-        return stockService.listMovementsByProduct(productId);
+    @Operation(summary = "List movements by product", description = "Returns movement history for a product with pagination")
+    public Page<StockMovement> listMovementsByProduct(@PathVariable Long productId,
+            @PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return stockService.listMovementsByProduct(productId, pageable);
     }
 }

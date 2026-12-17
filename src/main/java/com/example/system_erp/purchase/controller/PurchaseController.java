@@ -3,7 +3,10 @@ package com.example.system_erp.purchase.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import static org.springframework.data.domain.Sort.Direction.ASC;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,9 +47,10 @@ public class PurchaseController {
     }
 
     @GetMapping
-    @Operation(summary = "List purchases", description = "Returns purchases with an optional inactive filter")
-    public List<PurchaseResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
-        return purchaseService.list(includeInactive);
+    @Operation(summary = "List purchases", description = "Returns paginated purchases with an optional inactive filter")
+    public Page<PurchaseResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive,
+            @PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return purchaseService.list(includeInactive, pageable);
     }
 
     @GetMapping("/{id}")

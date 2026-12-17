@@ -123,9 +123,18 @@ class SalePersistenceIntegrationTest {
         entityManager.clear();
 
         assertThat(saleRepository.findById(firstSale.id())).isPresent();
-        assertThat(saleService.list())
+        assertThat(saleService.list(org.springframework.data.domain.PageRequest.of(0, 20)).getContent())
                 .extracting(SaleResponse::id)
                 .contains(firstSale.id(), secondSale.id(), thirdSale.id());
+        var firstPage = saleService.list(org.springframework.data.domain.PageRequest.of(
+                0, 2, org.springframework.data.domain.Sort.by("id").ascending()));
+        var secondPage = saleService.list(org.springframework.data.domain.PageRequest.of(
+                1, 2, org.springframework.data.domain.Sort.by("id").ascending()));
+        assertThat(firstPage.getTotalElements()).isEqualTo(3);
+        assertThat(firstPage.getContent()).extracting(SaleResponse::id)
+                .containsExactly(firstSale.id(), secondSale.id());
+        assertThat(secondPage.getContent()).extracting(SaleResponse::id)
+                .containsExactly(thirdSale.id());
 
         SaleResponse persistedSale = saleService.findById(firstSale.id());
         assertThat(persistedSale.items()).hasSize(1);
@@ -176,7 +185,7 @@ class SalePersistenceIntegrationTest {
         }
         assertThat(stockRepository.findByProductId(data.product.getId()).orElseThrow().getQuantity()).isEqualTo(3);
         assertThat(stockMovementRepository.findByProductId(data.product.getId())).hasSize(1);
-        assertThat(saleService.list()).extracting(SaleResponse::status)
+        assertThat(saleService.list(org.springframework.data.domain.PageRequest.of(0, 20)).getContent()).extracting(SaleResponse::status)
                 .containsExactlyInAnyOrder(SaleStatus.PENDENTE, SaleStatus.FINALIZADA);
     }
 

@@ -1,6 +1,7 @@
 package com.example.system_erp.employee.service;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -34,10 +35,9 @@ public class EmployeeService {
     private final DeletionService deletionService;
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> list(boolean includeInactive) {
-        return (includeInactive ? employeeRepository.findAll() : employeeRepository.findByStatus(true)).stream()
-                .map(employeeMapper::toResponse)
-                .toList();
+    public Page<EmployeeResponse> list(boolean includeInactive, Pageable pageable) {
+        return (includeInactive ? employeeRepository.findAll(pageable) : employeeRepository.findByStatus(true, pageable))
+                .map(employeeMapper::toResponse);
     }
 
     @Transactional(readOnly = true)

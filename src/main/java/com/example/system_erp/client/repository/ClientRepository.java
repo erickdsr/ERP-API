@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 import com.example.system_erp.client.entity.Client;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 
 public interface ClientRepository extends JpaRepository <Client, Integer> {
@@ -24,7 +26,7 @@ public interface ClientRepository extends JpaRepository <Client, Integer> {
     }
 
     Optional<Client> findByCpfCnpj(String cpfCnpj); 
-    List<Client> findByStatus(Boolean status); 
+    Page<Client> findByStatus(Boolean status, Pageable pageable);
     long countByStatus(Boolean status);
 
     @Query("""

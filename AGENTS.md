@@ -129,7 +129,7 @@ Após a implementação:
 Não realize commits, pushes ou alterações de branches
 sem solicitação explícita do desenvolvedor.
 
-## Convenções do backend do GarageOS
+## Convenções do backend do ERP
 
 ### Organização e nomenclatura
 
@@ -247,17 +247,13 @@ sem solicitação explícita do desenvolvedor.
   Os testes de integração usam `@SpringBootTest` e `@ActiveProfiles("test")`,
   com `MockMvc` quando exercitam a API HTTP.
 - O perfil `test` usa H2 em memória no modo PostgreSQL, `ddl-auto=create-drop` e
-  desativa a inicialização por SQL. Execute `./mvnw test` ou `./mvnw.cmd test`
-  no PowerShell. A CI executa `clean verify` com Java 21.
+  desativa a inicialização por SQL. `PostgresSchemaIntegrationTest` usa PostgreSQL
+  17 com Testcontainers, executa `data/schema.sql` e valida o mapeamento JPA.
+  Execute `./mvnw test` ou `./mvnw.cmd test` com Docker disponível. A CI executa
+  `clean verify` com Java 21.
 
 ## Inconsistências observadas no código atual
 
-- **Paginação.** `ProductController` pagina a listagem. Vendas, compras,
-  clientes e o histórico de movimentações ainda retornam listas sem paginação,
-  embora possam acumular grandes volumes.
-- **Consultas relacionadas.** `SaleService.list` e `PurchaseService.list`
-  buscam os registros e os mappers percorrem coleções `LAZY` de itens e, nas
-  vendas, de pagamentos. Esse caminho pode gerar consultas N+1.
 - **Formato de erros.** Falhas de Bean Validation e JSON inválido ficam a cargo
   do tratamento padrão do Spring. Além disso, toda
   `DataIntegrityViolationException` assume o código `RESOURCE_IN_USE` com
@@ -269,12 +265,9 @@ sem solicitação explícita do desenvolvedor.
 - **Credenciais iniciais.** O `data/schema.sql` contém o hash da senha inicial
   do proprietário. O `docker-compose.yml` fixa credenciais de desenvolvimento
   do PostgreSQL.
-- **Evolução e verificação do esquema.** O script usa `CREATE TABLE IF NOT EXISTS`
-  para inicializar tabelas ausentes. Mudanças em tabelas existentes incluem
-  alterações explícitas, como a introdução de `employees.owner`.
-  A suíte com H2 gera o esquema via Hibernate,
-  sem exercitar o `data/schema.sql`, os índices específicos do PostgreSQL ou a
-  atualização de um banco existente.
+- **Evolução do esquema.** `data/schema.sql` inicializa bases novas e o teste com
+  PostgreSQL verifica essa instalação. Não há atualização automatizada de bases
+  existentes.
 - **Nomenclatura.** `paymentMethod` é o único pacote de domínio com maiúscula.
   `EmplyeeServiceTest` contém um erro de grafia, e
   nomes de métodos em testes como `AuthServiceTest` misturam inglês e português.

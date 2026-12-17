@@ -1,6 +1,7 @@
 package com.example.system_erp.stock.service;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,8 +49,8 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockResponse> list() {
-        return stockRepository.findAll().stream().map(stockMapper::toResponse).toList();
+    public Page<StockResponse> list(Pageable pageable) {
+        return stockRepository.findAll(pageable).map(stockMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -58,8 +59,8 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<StockResponse> listLow() {
-        return stockRepository.findLowStock().stream().map(stockMapper::toResponse).toList();
+    public Page<StockResponse> listLow(Pageable pageable) {
+        return stockRepository.findLowStock(pageable).map(stockMapper::toResponse);
     }
 
     @Transactional
@@ -75,15 +76,13 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public List<com.example.system_erp.stock.dto.StockMovement> listMovements() {
-        return stockMovementRepository.findAll().stream().map(stockMapper::toMovementResponse).toList();
+    public Page<com.example.system_erp.stock.dto.StockMovement> listMovements(Pageable pageable) {
+        return stockMovementRepository.findAll(pageable).map(stockMapper::toMovementResponse);
     }
 
     @Transactional(readOnly = true)
-    public List<com.example.system_erp.stock.dto.StockMovement> listMovementsByProduct(Long productId) {
-        return stockMovementRepository.findByProductId(productId).stream()
-                .map(stockMapper::toMovementResponse)
-                .toList();
+    public Page<com.example.system_erp.stock.dto.StockMovement> listMovementsByProduct(Long productId, Pageable pageable) {
+        return stockMovementRepository.findByProductId(productId, pageable).map(stockMapper::toMovementResponse);
     }
 
     @Transactional

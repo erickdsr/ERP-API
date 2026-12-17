@@ -2,6 +2,8 @@ package com.example.system_erp.stock.repository;
 
 import java.util.Collection;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.example.system_erp.product.entity.Product;
@@ -12,6 +14,7 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, In
     
     List<StockMovement> findByProduct(Product product);
     List<StockMovement> findByProductId(Long productId);
+    Page<StockMovement> findByProductId(Long productId, Pageable pageable);
     List<StockMovement> findByEmployeeId(Integer employeeId);
     List<StockMovement> findByType(StockMovementType type);
     long countByProductId(Long productId);

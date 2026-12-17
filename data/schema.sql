@@ -255,8 +255,8 @@ ON CONFLICT (name) DO NOTHING;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 INSERT INTO employees (name, cpf, email, password, role_id, status, owner)
-SELECT 'Owner', '12345678909', 'owner@garageos.local',
-       crypt('GarageOS@2026!', gen_salt('bf', 10)), id, true, true
+SELECT 'Owner', '12345678909', 'owner@erp.local',
+       crypt('ERP@2026!', gen_salt('bf', 10)), id, true, true
 FROM roles
 WHERE name = 'MANAGER';
 
