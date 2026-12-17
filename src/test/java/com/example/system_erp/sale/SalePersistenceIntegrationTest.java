@@ -22,6 +22,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import com.example.system_erp.sale.exception.SaleBusinessRuleException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -304,6 +308,48 @@ class SalePersistenceIntegrationTest {
                 .items(List.of(com.example.system_erp.purchase.dto.PurchaseItem.builder()
                         .productId(data.product.getId()).quantity(4).unitCost(BigDecimal.ONE).build()))
                 .build();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"clients", "products"})
+    void inactiveReferenceStopsFinalization(String table) {
+        var data = createTestData();
+        var request = saleRequest(data.client.getId(), data.product.getId(), data.paymentMethod.getId(), 2);
+        var sale = saleService.create(request, data.employee.getId());
+        deactivate(table, table.equals("clients") ? data.client.getId() : data.product.getId());
+
+        assertThatThrownBy(() -> saleService.finalize(sale.id(), data.employee.getId()))
+                .isInstanceOf(SaleBusinessRuleException.class);
+        assertThat(saleService.findById(sale.id()).status()).isEqualTo(SaleStatus.PENDENTE);
+        assertThat(saleService.cancel(sale.id()).status()).isEqualTo(SaleStatus.CANCELADA);
+        assertNoMovements(data);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"suppliers", "products"})
+    void inactiveReferenceStopsReceipt(String table) {
+        var data = createTestData();
+        var request = purchaseRequest(data);
+        var purchase = purchaseService.create(request, data.employee.getId());
+        deactivate(table, table.equals("suppliers") ? request.supplierId() : data.product.getId());
+
+        assertThatThrownBy(() -> purchaseService.confirm(purchase.id(), data.employee.getId()))
+                .isInstanceOf(PurchaseBusinessRuleException.class);
+        assertThat(purchaseService.findById(purchase.id()).status().name()).isEqualTo("PENDENTE");
+        assertThat(purchaseService.cancel(purchase.id()).status().name()).isEqualTo("CANCELADA");
+        assertNoMovements(data);
+    }
+
+    private void deactivate(String table, long id) {
+        entityManager.flush();
+        assertThat(entityManager.createNativeQuery("update " + table + " set status = false where id = ?1")
+                .setParameter(1, id).executeUpdate()).isOne();
+        entityManager.clear();
+    }
+
+    private void assertNoMovements(TestData data) {
+        assertThat(stockMovementRepository.findByProductId(data.product.getId())).isEmpty();
+        assertThat(stockRepository.findByProductId(data.product.getId()).orElseThrow().getQuantity()).isEqualTo(10);
     }
 
     private TestData createTestData() {

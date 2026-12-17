@@ -1,6 +1,5 @@
 package com.example.system_erp.sale.service;
 
-import com.example.system_erp.sale.exception.SaleBusinessRuleException;
 import java.util.Comparator;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -24,6 +23,7 @@ import com.example.system_erp.sale.entity.Sale;
 import com.example.system_erp.sale.entity.SaleItem;
 import com.example.system_erp.sale.entity.SalePayments;
 import com.example.system_erp.sale.enums.SaleStatus;
+import com.example.system_erp.sale.exception.SaleBusinessRuleException;
 import com.example.system_erp.sale.exception.SaleNotFoundException;
 import com.example.system_erp.sale.exception.SaleRelatedEntityNotFoundException;
 import com.example.system_erp.sale.mapper.SaleMapper;
@@ -98,12 +98,20 @@ public class SaleService {
         Sale sale = saleRepository.findLockedById(id)
                 .orElseThrow(() -> new SaleNotFoundException(id));
         saleValidator.validateCanFinalize(sale);
-        if (sale.getItems() != null) {
-            for (SaleItem item : sale.getItems().stream()
-                    .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList()) {
-                stockService.registerMovement(item.getProduct(), employeeRepository.getReferenceById(actorId), StockMovementType.SAIDA,
-                        item.getQuantity(), "Venda #" + sale.getId());
-            }
+        clientRepository.findLockedByIdAndStatusTrue(sale.getClient().getId())
+                .orElseThrow(() -> new SaleBusinessRuleException("Inactive client"));
+
+        var items = sale.getItems().stream()
+                .sorted(Comparator.comparing(i -> i.getProduct().getId())).toList();
+        var productIds = items.stream().map(i -> i.getProduct().getId()).distinct().toList();
+        if (!productIds.isEmpty()
+                && productRepository.findByIdInAndActiveTrueOrderByIdAsc(productIds).size() != productIds.size()) {
+            throw new SaleBusinessRuleException("Inactive product");
+        }
+
+        for (SaleItem item : items) {
+            stockService.registerMovement(item.getProduct(), employeeRepository.getReferenceById(actorId),
+                    StockMovementType.SAIDA, item.getQuantity(), "Venda #" + sale.getId());
         }
         sale.setStatus(SaleStatus.FINALIZADA);
         return saleMapper.toResponse(saleRepository.save(sale));

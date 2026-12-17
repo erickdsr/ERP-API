@@ -1,5 +1,7 @@
 package com.example.system_erp.client.repository;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -10,6 +12,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ClientRepository extends JpaRepository <Client, Integer> {
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    Optional<Client> findLockedByIdAndStatusTrue(Integer id);
+
 
     interface CityFilterOptionProjection {
         String getState();
