@@ -69,6 +69,13 @@ No Windows PowerShell, use `./mvnw.cmd spring-boot:run`.
 
 Após autenticar, envie o token retornado como `Authorization: Bearer <token>` nas chamadas protegidas. O endpoint de login retorna `access_token`, `token_type` e `expires_in`.
 
+As listagens de clientes, funcionários, fornecedores, estoque, estoque baixo,
+movimentações, compras e vendas retornam `Page`, como a listagem de produtos.
+Use `page` (inicia em 0), `size` (padrão 20, máximo 100) e `sort` para navegar.
+Os registros ficam em `content`; `totalElements` e `totalPages` informam o total.
+`includeInactive`, quando disponível, continua com padrão `false`.
+Categorias, formas de pagamento e opções de filtro de cidades continuam como listas.
+
 ## Perfis e gerente proprietário
 
 Os perfis são `MANAGER`, `SALESPERSON`, `STOCK`, `BUYER` e `FINANCIAL`.
@@ -158,7 +165,9 @@ No Windows PowerShell, use `./mvnw.cmd test` ou `./mvnw.cmd verify` para incluir
 Um interceptor de teste interrompe a execução após os filtros, antes de qualquer escrita.
 As regras de negócio, como a hierarquia entre gerentes, têm testes próprios.
 `SalePersistenceIntegrationTest` usa H2 e transações distintas para verificar vendas concorrentes
-e a confirmação simultânea da mesma compra. A suíte Maven não inicia o Docker.
+e a confirmação simultânea da mesma compra. `PostgresSchemaIntegrationTest` inicia um
+PostgreSQL 17 temporário com Testcontainers, executa `data/schema.sql` e valida o
+mapeamento JPA e os dados iniciais. A suíte Maven requer Docker para esse teste.
 
 ## Estrutura do projeto
 
