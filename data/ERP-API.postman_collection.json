@@ -989,7 +989,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 2xx\", () => pm.response.to.be.success);",
-                  "pm.test(\"Histórico\", () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+                  "pm.test(\"Histórico\", () => pm.expect(pm.response.json().content).to.have.lengthOf(3));"
                 ]
               }
             }

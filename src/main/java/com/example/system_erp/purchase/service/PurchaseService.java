@@ -2,7 +2,8 @@ package com.example.system_erp.purchase.service;
 
 import java.util.Comparator;
 import java.math.BigDecimal;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,10 +67,9 @@ public class PurchaseService {
     }
 
     @Transactional(readOnly = true)
-    public List<PurchaseResponse> list(boolean includeInactive) {
-        return (includeInactive ? purchaseRepository.findAll() : purchaseRepository.findActive()).stream()
-                .map(purchaseMapper::toResponse)
-                .toList();
+    public Page<PurchaseResponse> list(boolean includeInactive, Pageable pageable) {
+        return (includeInactive ? purchaseRepository.findAll(pageable) : purchaseRepository.findActive(pageable))
+                .map(purchaseMapper::toResponse);
     }
 
     @Transactional(readOnly = true)

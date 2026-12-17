@@ -4,6 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import static org.springframework.data.domain.Sort.Direction.ASC;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,9 +41,10 @@ public class ClientController {
     private final ClientService clientService;
 
     @GetMapping
-    @Operation(summary = "List clients", description = "Returns clients with an optional inactive filter")
-    public List<ClientListResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive) {
-        return clientService.list(includeInactive);
+    @Operation(summary = "List clients", description = "Returns paginated clients with an optional inactive filter")
+    public Page<ClientListResponse> list(@RequestParam(defaultValue = "false") boolean includeInactive,
+            @PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return clientService.list(includeInactive, pageable);
     }
 
     @GetMapping("/summary")

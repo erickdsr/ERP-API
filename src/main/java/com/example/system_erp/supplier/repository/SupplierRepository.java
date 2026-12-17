@@ -1,6 +1,7 @@
 package com.example.system_erp.supplier.repository;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
@@ -15,6 +16,5 @@ public interface SupplierRepository extends JpaRepository<Supplier, Integer> {
 
     
     Optional<Supplier> findByCnpj(String cnpj);
-    List<Supplier> findAllByOrderByNameAsc();
-    List<Supplier> findByStatusOrderByNameAsc(Boolean status);
+    Page<Supplier> findByStatus(Boolean status, Pageable pageable);
 }

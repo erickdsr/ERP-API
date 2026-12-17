@@ -9,7 +9,8 @@ import org.springframework.data.repository.query.Param;
 import com.example.system_erp.employee.entity.Employee;
 import jakarta.persistence.LockModeType;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Optional;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Integer>{
@@ -17,7 +18,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer>{
     @EntityGraph(attributePaths = "role")
     Optional<Employee> findByEmail(String email);
     Optional<Employee> findByCpf(String cpf);
-    List<Employee> findByStatus(Boolean status);
+    Page<Employee> findByStatus(Boolean status, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select employee from Employee employee where employee.id = :id")

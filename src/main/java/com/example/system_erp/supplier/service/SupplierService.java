@@ -1,6 +1,7 @@
 package com.example.system_erp.supplier.service;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,12 +28,9 @@ public class SupplierService {
     private final DeletionService deletionService;
 
     @Transactional(readOnly = true)
-    public List<SupplierResponse> list(boolean includeInactive) {
-        return (includeInactive
-                ? supplierRepository.findAllByOrderByNameAsc()
-                : supplierRepository.findByStatusOrderByNameAsc(true)).stream()
-                .map(supplierMapper::toResponse)
-                .toList();
+    public Page<SupplierResponse> list(boolean includeInactive, Pageable pageable) {
+        return (includeInactive ? supplierRepository.findAll(pageable) : supplierRepository.findByStatus(true, pageable))
+                .map(supplierMapper::toResponse);
     }
 
     @Transactional(readOnly = true)

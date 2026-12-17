@@ -3,7 +3,10 @@ package com.example.system_erp.sale.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import static org.springframework.data.domain.Sort.Direction.ASC;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -39,9 +42,9 @@ public class SaleController {
     }
 
     @GetMapping
-    @Operation(summary = "List sales", description = "Returns all registered sales")
-    public List<SaleResponse> list() {
-        return saleService.list();
+    @Operation(summary = "List sales", description = "Returns registered sales with pagination")
+    public Page<SaleResponse> list(@PageableDefault(size = 20, sort = "id", direction = ASC) Pageable pageable) {
+        return saleService.list(pageable);
     }
 
     @GetMapping("/{id}")

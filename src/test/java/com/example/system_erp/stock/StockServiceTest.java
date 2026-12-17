@@ -170,10 +170,12 @@ class StockServiceTest {
         Product regularProduct = product(11L);
         regularStock.setProduct(regularProduct);
 
-        when(stockRepository.findLowStock()).thenReturn(List.of(lowStock));
+        var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(stockRepository.findLowStock(pageable))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(lowStock)));
 
         // Act
-        var result = stockService.listLow();
+        var result = stockService.listLow(pageable).getContent();
 
         // Assert
         assertThat(result).hasSize(1);
@@ -188,10 +190,12 @@ class StockServiceTest {
         stock.setQuantity(7);
         stock.setMinQuantity(5);
 
-        when(stockRepository.findLowStock()).thenReturn(List.of());
+        var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(stockRepository.findLowStock(pageable))
+                .thenReturn(new org.springframework.data.domain.PageImpl<Stock>(List.of()));
 
         // Act
-        List<?> result = stockService.listLow();
+        List<?> result = stockService.listLow(pageable).getContent();
 
         // Assert
         assertThat(result).isEmpty();
