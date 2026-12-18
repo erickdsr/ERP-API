@@ -5,7 +5,6 @@ import java.util.Locale;
 
 public final class RoleNameNormalizer {
 
-    public static final String FINANCIAL = "FINANCIAL";
     public static final String MANAGER = "MANAGER";
     public static final String SALESPERSON = "SALESPERSON";
     public static final String STOCK = "STOCK";
@@ -28,16 +27,16 @@ public final class RoleNameNormalizer {
                 .trim();
 
         return switch (normalized) {
-            case "financial", "financeiro" -> FINANCIAL;
             case "manager", "gerente" -> MANAGER;
             case "salesperson", "sales person", "seller", "vendedor" -> SALESPERSON;
             case "stock", "stockkeeper", "estoque", "estoquista" -> STOCK;
             case "buyer", "comprador" -> BUYER;
-            default -> normalized.toUpperCase(Locale.ROOT).replace(' ', '_');
+            default -> "";
         };
     }
 
     public static String authority(String roleName) {
-        return "ROLE_" + normalize(roleName);
+        String normalized = normalize(roleName);
+        return normalized.isEmpty() ? "" : "ROLE_" + normalized;
     }
 }

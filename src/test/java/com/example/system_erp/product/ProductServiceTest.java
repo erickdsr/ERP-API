@@ -165,7 +165,7 @@ class ProductServiceTest {
         var mapper = new ProductMapper();
         var context = SecurityContextHolder.getContext();
         try {
-            for (String role : List.of("STOCK", "BUYER", "SALESPERSON", "FINANCIAL", "MANAGER")) {
+            for (String role : List.of("STOCK", "BUYER", "SALESPERSON", "MANAGER")) {
                 context.setAuthentication(new TestingAuthenticationToken(
                         "user", null, "ROLE_" + role));
                 var response = mapper.toResponse(product);
