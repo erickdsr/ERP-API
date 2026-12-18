@@ -176,12 +176,38 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
-    void shouldKeepFinancialRoleOutsideEmployeeManagement() throws Exception {
-        Role financial = roleRepository.save(new Role(null, RoleNameNormalizer.FINANCIAL, "Financeiro", null));
-        Employee employee = saveEmployee("financial@erp.test", "22222222222", financial, false);
+    void rejectsLoginAndAssignmentForLegacyFinancialRole() throws Exception {
+        Role legacy = roleRepository.save(new Role(null, "FINANCIAL", "Legacy", null));
+        Employee employee = saveEmployee("legacy@erp.test", "22222222222", legacy, false);
+        roleRepository.save(new Role(null, "STOCK", "Stock", null));
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"%s"}
+                                """.formatted(employee.getEmail(), TEST_PASSWORD)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
 
-        mockMvc.perform(get("/employees").header(HttpHeaders.AUTHORIZATION, login(employee.getEmail())))
-                .andExpect(status().isForbidden());
+        String managerToken = login(OWNER_EMAIL);
+        String newEmployee = """
+                {"name":"New","cpf":"33333333333","email":"new@erp.test",
+                 "password":"%s","roleName":"FINANCIAL","status":true}
+                """.formatted(TEST_PASSWORD);
+        mockMvc.perform(post("/employees").header(HttpHeaders.AUTHORIZATION, managerToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(newEmployee))
+                .andExpect(status().isNotFound());
+
+        String roleUpdate = employeeUpdate(employee, true).replace("MANAGER", "FINANCIAL");
+        mockMvc.perform(put("/employees/{id}", employee.getId()).header(HttpHeaders.AUTHORIZATION, managerToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(roleUpdate))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(put("/employees/{id}", employee.getId()).header(HttpHeaders.AUTHORIZATION, managerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(roleUpdate.replace("FINANCIAL", "STOCK")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roleName").value("STOCK"));
+        mockMvc.perform(get("/stock").header(HttpHeaders.AUTHORIZATION, login(employee.getEmail())))
+                .andExpect(status().isOk());
     }
 
     @Test

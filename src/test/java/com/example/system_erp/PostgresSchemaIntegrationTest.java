@@ -42,7 +42,8 @@ class PostgresSchemaIntegrationTest {
 
     @Test
     void initializesSchemaAndOwner() {
-        assertThat(jdbc.queryForObject("select count(*) from roles", Long.class)).isEqualTo(5);
+        assertThat(jdbc.queryForList("select name from roles", String.class))
+                .containsExactlyInAnyOrder("MANAGER", "STOCK", "BUYER", "SALESPERSON");
         assertThat(jdbc.queryForObject("select count(*) from payment_methods", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from employees where owner and status", Long.class))
                 .isEqualTo(1);

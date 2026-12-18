@@ -78,9 +78,12 @@ Categorias, formas de pagamento e opções de filtro de cidades continuam como l
 
 ## Perfis e gerente proprietário
 
-Os perfis são `MANAGER`, `SALESPERSON`, `STOCK`, `BUYER` e `FINANCIAL`.
-`FINANCIAL` está disponível no cadastro de funcionários. As permissões
-financeiras serão definidas com os endpoints do módulo.
+Os perfis são `MANAGER`, `SALESPERSON`, `STOCK` e `BUYER`.
+
+Bases existentes podem conservar contas com o perfil Financeiro. A API recusa login, tokens
+e novas atribuições de perfis sem suporte. Para restabelecer o acesso de uma conta legada,
+um gerente autorizado deve selecionar explicitamente um dos quatro perfis. O seed atualizado
+vale para bases novas. A atualização da API preserva os registros e as atribuições existentes.
 
 `owner` pertence à conta de um gerente e aparece no login e nas respostas de
 funcionários. Gerentes administram contas dos demais perfis. Somente o
@@ -117,7 +120,7 @@ usa `ddl-auto=validate` e não altera o esquema automaticamente.
   novo `POST /auth/login`. Não existe refresh automático nem endpoint de refresh. Token inválido resulta em `401`, acesso insuficiente em `403`.
 - Somente `MANAGER` cria produtos e define o preço de custo. No PUT, `STOCK` deve omitir `costPrice` para manter o custo existente. Somente `MANAGER` recebe `costPrice`, `unitCost`, subtotais de compra e total de compra.
   Os demais perfis autorizados recebem esses campos nulos. Os preços de venda continuam disponíveis no catálogo.
-  `FINANCIAL` segue sem rotas de negócio. Consulte a [matriz](memory.md#matriz-de-acesso).
+  Consulte a [matriz](memory.md#matriz-de-acesso).
 - Omita `employeeId` na criação de vendas e compras. O token identifica o responsável e também quem recebe ou finaliza.
   O preço de venda vem do catálogo. O custo unitário negociado da compra é informado na entrada. O servidor calcula os totais.
 - Um saldo inicial positivo gera entrada. `PATCH /stock/{id}` aceita localização e mínimo com produto e saldo inalterados.

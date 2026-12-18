@@ -72,14 +72,14 @@ class EmplyeeServiceTest {
     void createEmployee_dadosValidos_deveCriarEmployeeComRoleCorreta() {
         // Arrange
         Role role = new Role(null, null, null, null);
-        role.setName("FINANCIAL");
+        role.setName("BUYER");
 
         EmployeeRequest request = EmployeeRequest.builder()
                 .name("João")
                 .cpf("12345678901")
                 .email("joao@email.com")
                 .password("123456")
-                .roleName("FINANCIAL")
+                .roleName("BUYER")
                 .phone("11999999999")
                 .status(true)
                 .build();
@@ -92,7 +92,7 @@ class EmplyeeServiceTest {
         EmployeeResponse result = employeeService.create(request);
 
         // Assert
-        assertThat(result.roleName()).isEqualTo("FINANCIAL");
+        assertThat(result.roleName()).isEqualTo("BUYER");
         assertThat(result.name()).isEqualTo("João");
         verify(employeeRepository).save(any(Employee.class));
     }
@@ -102,7 +102,7 @@ class EmplyeeServiceTest {
     void createEmployee_roleNaoEncontrada_deveLancarExcecao() {
         // Arrange
         EmployeeRequest request = EmployeeRequest.builder()
-                .roleName("FINANCIAL")
+                .roleName("BUYER")
                 .password("123456")
                 .name("João")
                 .build();
@@ -138,14 +138,14 @@ class EmplyeeServiceTest {
         existing.setStatus(true);
 
         Role role = new Role(null, null, null, null);
-        role.setName("FINANCIAL");
+        role.setName("BUYER");
 
         EmployeeRequest request = EmployeeRequest.builder()
                 .name("Novo")
                 .cpf("12345678901")
                 .email("novo@email.com")
                 .password("123456")
-                .roleName("FINANCIAL")
+                .roleName("BUYER")
                 .phone("11999999999")
                 .status(false)
                 .build();
@@ -161,7 +161,7 @@ class EmplyeeServiceTest {
         // Assert
         assertThat(result.name()).isEqualTo("Novo");
         assertThat(result.email()).isEqualTo("novo@email.com");
-        assertThat(result.roleName()).isEqualTo("FINANCIAL");
+        assertThat(result.roleName()).isEqualTo("BUYER");
         assertThat(result.status()).isFalse();
     }
 

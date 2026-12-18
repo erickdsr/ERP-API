@@ -47,8 +47,10 @@ public class JwtConfig {
                     .filter(e -> Boolean.TRUE.equals(e.getStatus()))
                     .filter(e -> e.getId().toString().equals(jwt.getClaimAsString("employee_id")))
                     .filter(e -> e.getUpdatedAt().toString().equals(jwt.getClaimAsString("account_version")))
-                    .filter(e -> List.of(RoleNameNormalizer.authority(e.getRole().getName()))
-                            .equals(jwt.getClaimAsStringList("authorities")))
+                    .filter(e -> e.getRole() != null)
+                    .map(e -> RoleNameNormalizer.authority(e.getRole().getName()))
+                    .filter(authority -> !authority.isEmpty())
+                    .filter(authority -> List.of(authority).equals(jwt.getClaimAsStringList("authorities")))
                     .orElseThrow(() -> new BadJwtException("Invalid account"));
             return jwt;
         };

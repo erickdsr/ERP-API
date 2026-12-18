@@ -248,8 +248,7 @@ VALUES
     ('MANAGER', 'Gerente'),
     ('SALESPERSON', 'Vendedor'),
     ('STOCK', 'Estoquista'),
-    ('BUYER', 'Comprador'),
-    ('FINANCIAL', 'Financeiro')
+    ('BUYER', 'Comprador')
 ON CONFLICT (name) DO NOTHING;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

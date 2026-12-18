@@ -22,14 +22,15 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Employee employee =  employeeRepository.findByEmail(username)
             .orElseThrow(() -> new UsernameNotFoundException("Employee not found: " + username));
 
-        if (employee.getRole() == null) {
-            throw new UsernameNotFoundException("Employee has no role: " + username);
+        String authority = employee.getRole() == null ? "" : RoleNameNormalizer.authority(employee.getRole().getName());
+        if (authority.isEmpty()) {
+            throw new UsernameNotFoundException("Employee has no supported role: " + username);
         }
-        
-            return org.springframework.security.core.userdetails.User
+
+        return org.springframework.security.core.userdetails.User
                 .withUsername(employee.getEmail())
                 .password(employee.getPassword())
-                .authorities(RoleNameNormalizer.authority(employee.getRole().getName()))
+                .authorities(authority)
                 .disabled(Boolean.FALSE.equals(employee.getStatus()))
                 .build();
     }
