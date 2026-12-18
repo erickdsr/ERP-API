@@ -67,7 +67,7 @@ class RoutePolicyTest {
                 var path = pattern.replaceAll("\\{[^}]+}", "1");
                 for (var method : mapping.getMethodsCondition().getMethods()) {
                     var allowed = roles(path, method.name());
-                    for (var role : List.of("ANONYMOUS", "MANAGER", "SALESPERSON", "STOCK", "BUYER", "FINANCIAL")) {
+                    for (var role : List.of("ANONYMOUS", "MANAGER", "SALESPERSON", "STOCK", "BUYER", "UNKNOWN")) {
                         tests.add(dynamicTest(role + " " + method + " " + pattern, () -> {
                             var call = request(HttpMethod.valueOf(method.name()), path);
                             boolean anonymous = role.equals("ANONYMOUS");

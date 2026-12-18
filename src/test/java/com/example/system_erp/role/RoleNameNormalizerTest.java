@@ -4,15 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.example.system_erp.role.RoleNameNormalizer;
 
 class RoleNameNormalizerTest {
 
     @ParameterizedTest
+    @ValueSource(strings = {"FINANCIAL", "Financeiro", "ROLE_FINANCIAL", "ADMIN", "UNKNOWN"})
+    void doesNotProduceAnAuthorityForUnsupportedRoles(String roleName) {
+        assertEquals("", RoleNameNormalizer.normalize(roleName));
+        assertEquals("", RoleNameNormalizer.authority(roleName));
+    }
+
+    @ParameterizedTest
     @CsvSource({
-            "financial, FINANCIAL",
-            "financeiro, FINANCIAL",
             "gerente, MANAGER",
             "manager, MANAGER",
             "estoquista, STOCK",
@@ -28,7 +34,6 @@ class RoleNameNormalizerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "financeiro, ROLE_FINANCIAL",
             "gerente, ROLE_MANAGER",
             "vendedor, ROLE_SALESPERSON",
             "estoquista, ROLE_STOCK",

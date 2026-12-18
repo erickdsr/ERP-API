@@ -46,23 +46,23 @@ Referência da branch `dev`, commit `4afb900`. O catálogo cobre os 52 endpoints
 - Guarde `employeeId`, `name` e `role` da resposta para identificar a sessão e montar a navegação. Envie `Authorization: Bearer <access_token>` nas rotas protegidas. O token tem o e-mail em `sub`, o perfil em `role` e as autoridades em `authorities`. `expires_in` está em **segundos**. O backend aceita `JWT_EXPIRATION_MS` em milissegundos, com padrão de 24 horas. O segredo de assinatura fica no backend.
 - A API revalida o funcionário e as permissões em cada requisição. Após atualização da conta, faça login novamente.
 - O frontend encerra a sessão removendo token e dados locais. A API atual oferece login com JWT e exige novo login após expiração. Não há endpoints de refresh, logout, sessão atual (`/me`), cadastro público ou recuperação de senha.
-- O proprietário é provisionado conforme o README. `FINANCIAL` ainda não possui rotas de negócio.
+- O proprietário é provisionado conforme o README.
 
 ### Matriz de acesso
 
 Cada célula vale para as rotas existentes na seção correspondente. Os nomes abaixo correspondem aos valores de `role` retornados no login com o prefixo `ROLE_`, como `ROLE_SALESPERSON`.
 
-| Módulo ou ação | MANAGER | SALESPERSON | STOCK | BUYER | FINANCIAL |
-|---|---|---|---|---|---|
-| Funcionários `/employees` | Todas, conforme hierarquia | — | — | — | - |
-| Clientes `/clients` | Todas | Todas | — | — | - |
-| Fornecedores `/suppliers` | Todas | — | Todas | Todas | - |
-| Categorias `/categories` | Todas | — | GET | — | - |
-| Produtos `/products` | Todas | GET | GET, PUT sem custo e DELETE | GET | - |
-| Estoque `/stock` | Todas | — | Todas | GET | - |
-| Compras `/purchases` | Todas | — | Todas, exceto DELETE | Todas, exceto DELETE | - |
-| Vendas `/sales` | Todas | Todas | — | — | - |
-| Formas de pagamento `/payment-methods` | GET | GET | — | — | - |
+| Módulo ou ação | MANAGER | SALESPERSON | STOCK | BUYER |
+|---|---|---|---|---|
+| Funcionários `/employees` | Todas, conforme hierarquia | — | — | — |
+| Clientes `/clients` | Todas | Todas | — | — |
+| Fornecedores `/suppliers` | Todas | — | Todas | Todas |
+| Categorias `/categories` | Todas | — | GET | — |
+| Produtos `/products` | Todas | GET | GET, PUT sem custo e DELETE | GET |
+| Estoque `/stock` | Todas | — | Todas | GET |
+| Compras `/purchases` | Todas | — | Todas, exceto DELETE | Todas, exceto DELETE |
+| Vendas `/sales` | Todas | Todas | — | — |
+| Formas de pagamento `/payment-methods` | GET | GET | — | — |
 
 `GET` inclui as subrotas de leitura, como relatórios de exclusão, resumo de clientes e movimentações. Ter acesso ao relatório de um produto ou de uma categoria não libera a exclusão. As permissões são por método e caminho. Compras e vendas retornam os registros do módulo para os perfis autorizados, sem filtro automático por funcionário. O backend decide a autorização em cada chamada, mesmo quando a interface já esconde uma ação. [Matriz no Spring Security](src/main/java/com/example/system_erp/config/SecurityConfig.java) · [Permissão extra no DELETE de compras](src/main/java/com/example/system_erp/purchase/controller/PurchaseController.java)
 
@@ -118,7 +118,7 @@ Quando usado, `ApiErrorResponse` contém `status`, `code`, `message` e pode traz
 
 - `EmployeeRequest` exige `name` (até 150), `cpf` (até 11, envie sem máscara), `email` (até 254), `roleName` e `status` booleano. `phone` é opcional (até 20). CPF e e-mail são únicos. Use e-mail válido para que a conta consiga passar pela validação do login.
 - `password` é obrigatória na criação e deve ter de 6 a 100 caracteres. No `PUT`, a omissão, `null` ou valor em branco preserva a senha. A resposta contém `id`, `name`, `cpf`, `email`, `phone`, `roleName`, `status`, `createdAt` e `updatedAt`.
-- Envie em `roleName` um perfil cadastrado, preferencialmente `MANAGER`, `SALESPERSON`, `STOCK`, `BUYER` ou `FINANCIAL`. O servidor normaliza nomes como `Gerente` e `ROLE_MANAGER`. `EmployeeResponse.roleName` é o nome gravado no banco. `LoginResponse.role` é a autoridade normalizada com `ROLE_`. O seletor pode usar os cinco perfis do seed, pois não há endpoint de consulta a perfis.
+- Envie em `roleName` um perfil suportado dentre `MANAGER`, `SALESPERSON`, `STOCK` e `BUYER`. O servidor normaliza nomes como `Gerente` e `ROLE_MANAGER`. `EmployeeResponse.roleName` é o nome gravado no banco. `LoginResponse.role` é a autoridade normalizada com `ROLE_`. O seletor pode usar os quatro perfis do seed, pois não há endpoint de consulta a perfis.
 - Somente o gerente proprietário gerencia gerentes. A conta proprietária permanece ativa, com o perfil `MANAGER`.
 
 ### Fornecedores

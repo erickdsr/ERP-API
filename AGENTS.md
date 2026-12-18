@@ -226,7 +226,7 @@ sem solicitação explícita do desenvolvedor.
 - Reutilize `RoleNameNormalizer` para converter perfis legados nas autoridades
   canônicas com prefixo `ROLE_`. Consulte a matriz de rotas e métodos em
   `SecurityConfig` ao alterar permissões de `MANAGER`, `SALESPERSON`,
-  `STOCK`, `BUYER` ou `FINANCIAL`. Preserve as restrições adicionais, como
+  `STOCK` ou `BUYER`. Preserve as restrições adicionais, como
   `@PreAuthorize` no DELETE de compras. Os erros `401` e `403` da cadeia de
   filtros são tratados em `SecurityConfig`.
 - O atributo `owner` pertence ao funcionário e identifica um único gerente

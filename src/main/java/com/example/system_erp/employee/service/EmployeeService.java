@@ -85,6 +85,9 @@ public class EmployeeService {
 
     private Role findRoleByName(String roleName) {
         String normalizedRoleName = RoleNameNormalizer.normalize(roleName);
+        if (normalizedRoleName.isEmpty()) {
+            throw new EmployeeRoleNotFoundException(roleName);
+        }
         return roleRepository.findAll().stream()
                 .filter(role -> RoleNameNormalizer.normalize(role.getName()).equals(normalizedRoleName))
                 .findFirst()
